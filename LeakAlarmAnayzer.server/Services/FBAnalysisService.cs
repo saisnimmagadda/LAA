@@ -1,0 +1,193 @@
+﻿using Data.Repositories.Contracts;
+using Domain.AnalysisEntities;
+using Domain.AnalysisEntities.FB;
+using Domain.Entities;
+using InstrumentsRetriever;
+using Microsoft.Extensions.Configuration;
+using Services.AnalysisAlgorithms;
+using Services.AnalysisAlgorithms.FB;
+using Services.Contracts;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Services
+{
+    public class FBAnalysisService :IFBAnalysisService
+    {
+        private readonly IInputDataRepository _inputDataRepository;
+        private readonly IConfiguration _configuration;
+        private readonly StartUpsAndShutDownsAnalysis _startUpShutDown;
+        private readonly MilePosts _milePosts;
+        private readonly CommonOperations _commonOperations;
+        private readonly QualityAndValueAnalysis _qualityAndValueAnalysis;
+        private readonly VbsStartUpShutDowns _vbsStartShut;
+        private readonly MeterSwitchOverAnalysis _meterSwitchOverAnalysis;
+        private readonly OperationalResultsInCsv _operationalResults;
+        private readonly AdvancedQualityAnalysis _advancedQualityAnalysis;
+        private readonly FlowMetersIsolationByValves _flowMetersIsolation;
+        private readonly DetailedOperationalAnalysis _detailedOperationalAnalysis;
+        private readonly DynamicCorrelation _dynamicCorrelation;
+        private readonly FbReportTables _fbReportTables;
+        public FBAnalysisService(IInputDataRepository inputDataRepository, IConfiguration configuration, StartUpsAndShutDownsAnalysis startUpsAndShutDowns, MilePosts milePosts,
+                                CommonOperations commonOperations, QualityAndValueAnalysis qualityAndValueAnalysis, VbsStartUpShutDowns vbsStartUpShut,
+                                MeterSwitchOverAnalysis meterSwitchOverAnalysis, OperationalResultsInCsv operationalResultsInCsv, AdvancedQualityAnalysis advancedQualityAnalysis,
+                                FlowMetersIsolationByValves flowMetersIsolation, DetailedOperationalAnalysis detailedOperationalAnalysis, DynamicCorrelation dynamicCorrelation,
+                                FbReportTables fbReportTables) 
+        { 
+            _inputDataRepository = inputDataRepository;
+            _configuration= configuration;
+            _startUpShutDown = startUpsAndShutDowns;
+            _milePosts = milePosts;
+            _commonOperations = commonOperations;
+            _qualityAndValueAnalysis= qualityAndValueAnalysis;
+            _vbsStartShut= vbsStartUpShut;
+            _meterSwitchOverAnalysis = meterSwitchOverAnalysis;
+            _operationalResults= operationalResultsInCsv;
+            _advancedQualityAnalysis= advancedQualityAnalysis;
+            _flowMetersIsolation= flowMetersIsolation;
+            _detailedOperationalAnalysis= detailedOperationalAnalysis;
+            _dynamicCorrelation= dynamicCorrelation;
+            _fbReportTables= fbReportTables;
+        }
+
+        public AnalysisResult FBAnalysis(VbsInformation vbsInfo, string csvFileName, AnalyzeRequest analyzeRequest, ConfigurationData configData,
+                                                                                                                        MultiDiGraph graph, DateTime secondCycleStartTime, string csvResultsPath, DateTime firstCycleDate, List<DateTime> ldTimes)
+        {
+            AnalysisResult res= new AnalysisResult();
+            res.ResultMessage = "Leak result will be Provided";
+            try
+            {
+                List<string> instruments = new List<string>();
+                instruments.AddRange(vbsInfo.ExternalFlowInstruments); instruments.AddRange(vbsInfo.Valves);
+                //////var _valueDataCache = _inputDataRepository.LoadInstrumentsData(instruments, csvFiles);
+                //////var _qualityDataCache = _inputDataRepository.LoadInstrumentsQuality(instruments, csvFiles);
+
+                var _valueDataCache = _inputDataRepository.ReadParamSeries(csvFileName, instruments, false, true);
+                var _qualityDataCache = _inputDataRepository.ReadParamSeriesQuality(csvFileName, instruments);
+                List<DateTime> instrumentsLocalTimes = _valueDataCache.Values.FirstOrDefault()?.Select(v => v.Time).OrderBy(t => t).ToList() ?? new List<DateTime>();
+                StartUpAndShutDownAnalysisResult startUpres = _startUpShutDown.StartUpAndShutDowns(vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, graph, configData.TblDEVICE!, _valueDataCache, instrumentsLocalTimes);
+
+                var instrumentMilePosts = _milePosts.GetMilePosts(startUpres.InstrumentPaths, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, configData.TblLEG!, graph);
+                _commonOperations.SaveStartupsandShutDownsToCsv(startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, csvResultsPath);
+                /////  (Dictionary<DateTime, int> n_conn, Dictionary<DateTime, int> n_discon) = _startUpShutDown.NConnectedOrDisconnected(startUpres.ConnectionEvents, instrumentsLocalTimes);
+                var qualityRes = _qualityAndValueAnalysis.GetQualityAndValueAnalysis(vbsInfo.ExternalFlowInstruments, vbsInfo.Valves, configData.TblSENSOR!, startUpres.ConnectionEvents, _valueDataCache, _qualityDataCache, csvResultsPath);
+                (List<DateTime> vbsStartUps, List<DateTime> vbsShutDowns) = _vbsStartShut.GetVBSStartUpsAndShutDowns(startUpres.N_connected);
+                var meterSwitchDetails = _meterSwitchOverAnalysis.DetectMeterSwitchovers(startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, startUpres.InstrumentPaths, csvResultsPath);
+
+                var operationalTypesResult = _operationalResults.StoreOperationalTypes(vbsStartUps, vbsShutDowns, qualityRes.RocResults, meterSwitchDetails, startUpres.N_connected);
+               //// if (operationalTypesResult == null || operationalTypesResult.Rows.Count==0) return res;
+                _commonOperations.SaveDataTableToCsv(operationalTypesResult, "OperationalEventsFinalResult", csvResultsPath);
+                var effectedFlowMeters = _advancedQualityAnalysis.EffectedFlowMetersInAdvancedQualityAnalysis(qualityRes.NotGoodFlowMeters, qualityRes.NotGoodValves, startUpres.InstrumentPaths, _valueDataCache, _qualityDataCache, startUpres.ConnectionEvents, qualityRes.InstrumentsQualities, csvResultsPath);
+                List<ManuallyClosedOrBadlyClosed> manuallyOrBadlyClosedValves = new List<ManuallyClosedOrBadlyClosed>();
+                List<FlowMetersIsolationResult> flowMetersIsolatedByValves = new List<FlowMetersIsolationResult>();
+                List<DetailedOperationsResult> detailedOperations = new List<DetailedOperationsResult>();
+
+                if (effectedFlowMeters.Any())
+                {
+                    manuallyOrBadlyClosedValves = _flowMetersIsolation.ValvesClosedManuallyOrBadly(graph, _valueDataCache, _qualityDataCache);
+
+                    flowMetersIsolatedByValves = _flowMetersIsolation.FlowMetersIsolations(operationalTypesResult, manuallyOrBadlyClosedValves, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, effectedFlowMeters, startUpres.ConnectionEvents, startUpres.InstrumentPaths, analyzeRequest.Vbs, _valueDataCache, _qualityDataCache, instrumentMilePosts, secondCycleStartTime, startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, csvResultsPath);
+
+                }
+                if (!flowMetersIsolatedByValves.Any() || !effectedFlowMeters.Any())
+                {
+                    detailedOperations = _detailedOperationalAnalysis.DetailedOperations(operationalTypesResult, startUpres.N_connected, startUpres.ConnectionEvents, _valueDataCache, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, instrumentMilePosts, qualityRes.Instrumentaverages, qualityRes.RocResults, meterSwitchDetails, startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, secondCycleStartTime, csvResultsPath, analyzeRequest.LeakEndTime, instrumentsLocalTimes, analyzeRequest.Vbs);
+                }
+                _commonOperations.SupplyDeliveryStore(_valueDataCache, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, csvResultsPath);
+
+                if (!flowMetersIsolatedByValves.Any() && detailedOperations.Count == 0) return res;
+
+
+                var operationalEvents = _dynamicCorrelation.GetFormattedEvents(detailedOperations, flowMetersIsolatedByValves, analyzeRequest.LeakStartTime, analyzeRequest.LeakEndTime, analyzeRequest.LeakMilePost);
+                if (!operationalEvents.Any()) return res;
+                
+                (bool isOperationalLeak, List<OperationalLeakAlarmsResult> operationalLeaks, _, List<(DateTime Time, double Value)> instantFbs) = _dynamicCorrelation.CorrelateOperationalLeaks(operationalEvents, analyzeRequest.AvgPeriod, configData.HistoricalFrequency, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, _valueDataCache, configData.TblLEG!, configData.ModelFrequency, startUpres.ConnectionEvents, flowMetersIsolatedByValves.Any(), csvResultsPath, analyzeRequest.Vbs, startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, qualityRes.RocResults, ldTimes, detailedOperations);
+
+                if (detailedOperations.Count > 0)
+                {
+                    _detailedOperationalAnalysis.SaveDetailedOperationalResultsToCsv(detailedOperations, "Detailed Operational Analysis", csvResultsPath);
+                }
+
+                DataTable operationalEventsTable = _dynamicCorrelation.OperationDetails(operationalEvents);
+                _commonOperations.SaveDataTableToCsv(operationalEventsTable, "Formatted Operations Result", csvResultsPath);
+                
+                DataTable operationsCausality = _dynamicCorrelation.OperationLeaksTable(operationalLeaks);
+
+                (string resultMessage, List<string> effInstruments, List<string> effQualities) = _commonOperations.ResultMessage(operationalLeaks, flowMetersIsolatedByValves, detailedOperations, isOperationalLeak, manuallyOrBadlyClosedValves, "FlowBalance");
+
+                DataTable first3Rows = operationsCausality.AsEnumerable().Take(3).CopyToDataTable();
+                SaveDataTableToCsv(operationsCausality, "operationsCausality", resultMessage, csvResultsPath);
+
+                List<AffectedInstrumentsDetailsTable> affInstruments = _fbReportTables.GetAffectedInstrumentsTable(operationalLeaks, flowMetersIsolatedByValves, detailedOperations, flowMetersIsolatedByValves.Any(), qualityRes.NotGoodFlowMeters, startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, firstCycleDate, instantFbs, analyzeRequest.Vbs, vbsInfo.DeliveryFlowInstruments);
+                var lkResultTable = _fbReportTables.GetLeakResultFB(operationalLeaks, flowMetersIsolatedByValves, detailedOperations, isOperationalLeak, manuallyOrBadlyClosedValves, "FlowBalance", startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, firstCycleDate, analyzeRequest.Vbs, instantFbs, vbsInfo.DeliveryFlowInstruments);
+
+                res.ResultMessage = resultMessage;
+                res.EffectedInstruments = effInstruments;
+                res.EffectedQualities = effQualities;
+                res.CausalityTable = first3Rows;
+                res.AffectedInstrumentsTbale = affInstruments;
+                res.LeakResultsTable= lkResultTable;
+
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine(e.ToString());
+            }
+
+
+            return res;
+        }
+
+
+        public void SaveDataTableToCsv(DataTable table, string file, string resultMessage, string csvResultsPath)
+        {
+            string drive = _configuration["LDSystemInstallationDrive"]!;
+            string folderPath = string.Format(_configuration["LAAResults"]!, drive) + $@"\{csvResultsPath}";
+            string fileName = $"{file}.csv";
+            string textFileName = "Result Message.txt";
+            string csvPath = Path.Combine(folderPath, fileName);
+
+            string fullPath = Path.Combine(folderPath, textFileName);
+
+
+
+            // Ensure the folder exists
+            Directory.CreateDirectory(folderPath);
+
+            // Write to the file (overwrites if it already exists)
+            File.WriteAllText(fullPath, resultMessage);
+
+            using (StreamWriter writer = new StreamWriter(csvPath))
+            {
+                // Write result message on first line
+                ////  writer.WriteLine(resultMessage);
+
+                // Write header on second line
+                for (int i = 0; i < table.Columns.Count; i++)
+                {
+                    writer.Write(table.Columns[i].ColumnName);
+                    if (i < table.Columns.Count - 1)
+                        writer.Write(",");
+                }
+                writer.WriteLine();
+
+                // Write data rows starting from third line
+                foreach (DataRow row in table.Rows)
+                {
+                    for (int i = 0; i < table.Columns.Count; i++)
+                    {
+                        var value = row[i]?.ToString()?.Replace(",", ""); // Clean value
+                        writer.Write(value);
+                        if (i < table.Columns.Count - 1)
+                            writer.Write(",");
+                    }
+                    writer.WriteLine();
+                }
+            }
+        }
+    }
+}

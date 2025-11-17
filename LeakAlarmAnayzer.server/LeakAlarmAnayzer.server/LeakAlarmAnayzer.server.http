@@ -1,0 +1,6 @@
+@LeakAlarmAnayzer.server_HostAddress = http://localhost:5274
+
+GET {{LeakAlarmAnayzer.server_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
