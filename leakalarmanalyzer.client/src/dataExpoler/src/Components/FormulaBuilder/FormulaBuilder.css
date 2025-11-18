@@ -1,0 +1,40 @@
+.formula-builder .MuiTextField-root {
+  font-family: 'Century Gothic', sans-serif;
+}
+
+.formula-builder .MuiButton-root {
+  font-family: 'Century Gothic', sans-serif;
+  text-transform: none;
+}
+
+.formula-builder .MuiTreeItem-label {
+  font-family: 'Century Gothic', sans-serif;
+  font-size: 13px;
+  color: black !important;
+}
+
+.formula-builder .MuiTreeItem-content {
+  padding: 4px 0;
+}
+
+.formula-builder .operator-button {
+  min-width: 60px;
+  height: 32px;
+}
+
+/* Ensure TreeItem text and icons stay black in all states */
+.MuiTreeView-root .MuiTreeItem-root .MuiTreeItem-content:hover,
+.MuiTreeView-root .MuiTreeItem-root .MuiTreeItem-content.Mui-selected,
+.MuiTreeView-root .MuiTreeItem-root .MuiTreeItem-content.Mui-focused {
+  color: black !important;
+}
+
+.MuiTreeView-root .MuiTreeItem-root .MuiTreeItem-content .MuiSvgIcon-root {
+  color: black !important;
+}
+
+.MuiTreeView-root .MuiTreeItem-root .MuiTreeItem-content:hover .MuiSvgIcon-root,
+.MuiTreeView-root .MuiTreeItem-root .MuiTreeItem-content.Mui-selected .MuiSvgIcon-root,
+.MuiTreeView-root .MuiTreeItem-root .MuiTreeItem-content.Mui-focused .MuiSvgIcon-root {
+  color: black !important;
+}

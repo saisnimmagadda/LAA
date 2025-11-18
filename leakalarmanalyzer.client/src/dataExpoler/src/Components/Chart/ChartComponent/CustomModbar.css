@@ -1,0 +1,164 @@
+.custom-modbar {
+  position: absolute;
+  right: 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: white;
+  border-radius: 8px;
+  padding: 4px 4px;
+  box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.1);
+  border: 1px solid #e0e0e0;
+  z-index: 1000;
+  min-width: 32px;
+}
+
+.modbar-button {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  color: #6c757d;
+  transition: all 0.2s ease;
+  margin: 2px 0;
+  right: 6px;
+  position: relative;
+}
+
+.modbar-button:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: #495057;
+ 
+}
+
+.modbar-button:active {
+  transform: translateY(1px);
+  left: 1px;
+  
+  position: relative;
+}
+
+.modbar-button.active { 
+  color: white;
+  box-shadow: 0 2px 4px rgba(102, 126, 234, 0.3);
+}
+
+.modbar-button svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.modbar-divider {
+  width: 20px;
+  height: 1px;
+  background: #e0e0e0;
+  margin: 4px 0;
+  opacity: 0.6;
+}
+
+/* Enhanced Tooltip Styling */
+.modbar-button[data-tooltip]:hover::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--color-background-accent);
+  color: white;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  z-index: 1001;
+  margin-right: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  animation: tooltipFadeIn 0.2s ease-in-out;
+}
+
+/* Tooltip arrow */
+.modbar-button[data-tooltip]:hover::before {
+  content: '';
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 5px solid transparent;
+  border-left-color: rgba(0, 0, 0, 0.9);
+  margin-right: 3px;
+  z-index: 1001;
+}
+
+/* Tooltip animation */
+@keyframes tooltipFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) translateX(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+}
+
+/* Specific icon adjustments for better visual balance */
+.modbar-button:nth-child(1) svg {
+  /* Magnifying glass - slightly smaller circle */
+  transform: scale(0.9);
+}
+
+.modbar-button:nth-child(3) svg {
+  /* Target/crosshair - adjust stroke width */
+  stroke-width: 1.5;
+}
+
+.modbar-button:nth-child(5) svg {
+  /* Plus sign - ensure proper centering */
+  transform: scale(0.95);
+}
+
+.modbar-button:nth-child(7) svg {
+  /* Minus sign - ensure proper centering */
+  transform: scale(0.95);
+}
+
+.modbar-button:nth-child(9) svg {
+  /* Reset arrows - adjust for better visibility */
+  stroke-width: 1.8;
+}
+
+.modbar-button:nth-child(11) svg {
+  /* Fullscreen - adjust for better visibility */
+  stroke-width: 1.8;
+}
+
+/* Active state with blue-purple gradient background */
+.modbar-button.active {
+  background: var(--color-background-accent);
+  color: white;
+  box-shadow: 0 2px 6px rgba(102, 126, 234, 0.4);
+}
+
+.modbar-button.active:hover {
+  background:  var(--color-background-accent);
+  transform: translateY(0);
+}
+
+/* Focus states for accessibility */
+.modbar-button:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.3);
+}
+
+.modbar-button.active:focus {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5), 0 2px 6px rgba(102, 126, 234, 0.4);
+} 

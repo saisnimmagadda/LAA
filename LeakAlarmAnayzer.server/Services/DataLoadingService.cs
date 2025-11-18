@@ -12,6 +12,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
+using static System.Reflection.Metadata.BlobBuilder;
 
 namespace Services
 {
@@ -127,7 +128,7 @@ namespace Services
                 res.TblLdFreq = configData.FirstOrDefault(x => x.TableName == "LDFRQ");
                 res.TblLkCoef = configData.FirstOrDefault(x => x.TableName == "LKCOEF");
                 res.TblSystem = configData.FirstOrDefault(x => x.TableName == "SYSTEM");
-
+                res.TblVbs = configData.FirstOrDefault(x => x.TableName == "VBS");
                 res.Persistence = Convert.ToInt32(res.TblLkCoef!.AsEnumerable().Where(row => row.Field<string>("NAME") == vbs && row.Field<string>("LDPNAM") == avgPeriod).Select(row => row.Field<string>("PSS")).FirstOrDefault());
                 res.HistoricalFrequency = res.TblLdFreq!.AsEnumerable().Where(row => row.Field<string>("NAME") == avgPeriod).Select(row => row.Field<string>("HISNAM")).FirstOrDefault()!;
                 res.ModelFrequency = Convert.ToInt32(res.TblSystem!.Rows[0]["SCASTP"]);
@@ -178,7 +179,7 @@ namespace Services
             return instrumentsObject;
         }
 
-        public VbsInformation GetVBSInfo(GetInstrumentsInfo networkX, ConfigurationData structuredConfigData)
+        public VbsInformation GetVBSInfo(GetInstrumentsInfo networkX, ConfigurationData structuredConfigData, string vbs)
         {
             VbsInformation res= new VbsInformation();
             try
@@ -194,6 +195,24 @@ namespace Services
                 res.AllInstruments.AddRange(res.OtherInstruments);
                 res.OtherInstruments.AddRange(res.Valves); res.OtherInstruments.AddRange(res.Pumps); res.OtherInstruments.AddRange(res.PigInstruments);
 
+                var row = structuredConfigData.TblVbs!.AsEnumerable()
+                            .FirstOrDefault(r => r.Field<string>("NAME") == vbs);
+                var legsList = new List<string>();
+                if (row != null)
+                {
+                    var legs = row.Field<string>("LEGS");
+
+                    if (!string.IsNullOrEmpty(legs))
+                    {
+                        // Split the LEGS string by comma into a list and trim each leg
+                        legsList = legs.Split(',').Select(l => l.Trim()).ToList();
+                    }
+                }
+                foreach(string legName in  legsList)
+                {
+                    res.CalculatedPressures.Add(legName + ":DownstreamPressure");
+                    res.CalculatedPressures.Add(legName + ":UpstreamPressure");
+                }
             }
             catch (Exception ex)
             {

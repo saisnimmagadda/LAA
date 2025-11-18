@@ -1,0 +1,32 @@
+.footer {
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    height: 44px;
+    width: calc(100% - var(--sidebar-width, calc(324px + 16px)));
+    background-color: var(----tertiary-bg);
+    color: #212529;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 0 24px;
+    margin: 0 0 0 var(--sidebar-width, calc(324px + 16px));
+    transition: margin-left 0.3s 
+ease-in-out, width 0.3s 
+ease-in-out;
+    transition-delay: 0s;
+}
+
+/* Fallback for when CSS variables are not set */
+.footer.collapsed {
+    width: calc(100% - calc(80px + 16px));
+    /* Collapsed state */
+    margin-left: calc(80px + 16px);
+}
+
+.footer-text {
+    font-size: 13px;
+    font-family: 'Century Gothic', sans-serif;
+    color: #212529;
+}

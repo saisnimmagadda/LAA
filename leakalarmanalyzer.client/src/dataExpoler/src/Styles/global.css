@@ -1,0 +1,43 @@
+/* src/Styles/global.css */
+
+/* CSS Custom Properties for Global Colors */
+:root {
+    /* Primary Color Palette */
+    --color-primary: #1e2d65;
+    --color-primary-light: #ebf2ff;
+    --color-primary-dark: #0f1a3a;
+    
+    /* Background Color System */
+    --color-background-primary: #ebf2ff;
+    --color-background-secondary: #f8fafc;
+    --color-background-tertiary: #ffffff;
+    --color-background-accent: #1e2d65;
+    
+    /* Text Color System */
+    --color-text-primary: #1e2d65;
+    --color-text-secondary: #666666;
+    --color-text-muted: #999999;
+    --color-text-inverse: #ffffff;
+    
+    /* Border Color System */
+    --color-border-light: #e2e8f0;
+    --color-border-medium: #d1d5db;
+    --color-border-dark: #9ca3af;
+    --color-border-primary: #1e2d65;
+    
+    /* Shadow System */
+    --shadow-elevation-low: rgba(0, 0, 0, 0.05);
+    --shadow-elevation-medium: rgba(0, 0, 0, 0.1);
+    --shadow-elevation-high: rgba(0, 0, 0, 0.15);
+    
+    /* Interactive States */
+    --color-interactive-hover: #7ED387;
+    --color-interactive-active: #5bbf6b;
+    --color-interactive-disabled: #d1d5db;
+    
+    /* Status Colors */
+    --color-success: #10b981;
+    --color-warning: #f59e0b;
+    --color-error: #ef4444;
+    --color-info: #3b82f6;
+}

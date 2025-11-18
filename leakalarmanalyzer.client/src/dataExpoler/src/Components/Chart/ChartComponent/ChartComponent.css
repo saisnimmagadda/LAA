@@ -1,0 +1,61 @@
+.js-plotly-plot .plotly .main-svg text,
+.js-plotly-plot .plotly .legend text,
+.js-plotly-plot .plotly .axislayer text,
+.js-plotly-plot .plotly .title text {
+  font-family: var(--chart-font-family, var(--font-family-primary)) !important;
+  font-size: var(--chart-font-size, 12px) !important;
+  font-weight: var(--chart-font-weight, normal) !important;
+  font-style: var(--chart-font-style, normal) !important;
+  text-decoration: var(--chart-text-decoration, none) !important;
+}
+
+/* Hide the built-in Plotly range selector */
+.js-plotly-plot .plotly .rangeselector {
+  display: none !important;
+}
+
+/* Plotly modebar vertical layout */
+.js-plotly-plot .modebar {
+  flex-direction: column !important;
+  align-items: center !important;
+  right: 0 !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  height: 5px !important;
+  width: 40px !important;
+  min-width: 40px !important;
+  min-height: 0 !important;
+  background: transparent !important;
+  border-radius: 8px !important;
+ 
+}
+.js-plotly-plot .modebar-btn {
+  margin: 6px 0 !important;
+  display: flex !important;
+  justify-content: center;
+  align-items: center;
+}
+/* Position modebar tooltips on the left side */
+.js-plotly-plot .modebar-btn[data-title]:hover:after {
+  right: 100% !important;
+  left: auto !important;
+  transform: translateX(-8px) !important;
+}
+
+/* Force Plotly modebar background to be transparent */
+.js-plotly-plot .modebar,
+.js-plotly-plot .modebar-container,
+.js-plotly-plot .modebar-group {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+/* Force Plotly modebar icons and their children to be black */
+.js-plotly-plot .modebar .modebar-btn > svg,
+.js-plotly-plot .modebar .modebar-btn > svg * {
+  fill: #999999 !important;
+  color: #999999 !important;
+  stroke: #999999 !important;
+}

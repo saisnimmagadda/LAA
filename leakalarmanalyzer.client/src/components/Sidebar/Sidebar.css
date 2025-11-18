@@ -1,0 +1,306 @@
+.sidebar-drawer {
+    flex-shrink: 0;
+    transition: width 0.3s ease-in-out;
+    position: relative;
+}
+ 
+.sidebar-container {
+    width: 324px;
+    box-sizing: border-box;
+    background-color: #ebf2ff;
+    color: black;
+    height: calc(100vh - 47px);
+    position: fixed;
+    top: 0;
+    border-radius: 10px;
+    margin: 24px 16px 24px 24px;
+    padding: 20px;
+    box-shadow: 0 0 20px rgba(1, 41, 112, 0.1);
+    transition: width 0.3s ease-in-out, padding 0.3s ease-in-out;
+    overflow-y: auto;
+    overflow-x: hidden;
+    font-size: 13px !important;
+    color: black !important;
+    display: flex;
+    flex-direction: column;
+    max-width: 700px;
+    will-change: width;
+}
+ 
+.resize-handle {
+    position: absolute;
+    top: 0;
+    right: -4px;
+    width: 8px;
+    height: 100%;
+    cursor: ew-resize;
+    background-color: transparent;
+    z-index: 1000;
+}
+ 
+.resize-handle:hover,
+.resize-handle:active {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+ 
+body.resizing {
+    cursor: ew-resize;
+    user-select: none;
+}
+ 
+.sidebar-container::-webkit-scrollbar {
+    width: 8px;
+}
+ 
+.sidebar-container::-webkit-scrollbar-track {
+    background: #3e3d45;
+}
+ 
+.sidebar-container::-webkit-scrollbar-thumb {
+    background: #4a5d95;
+    border-radius: 4px;
+}
+ 
+.sidebar-container::-webkit-scrollbar-thumb:hover {
+    background: #3a4a7a;
+}
+ 
+.sidebar-container.collapsed {
+    width: 80px;
+    padding: 10px 5px;
+    margin: 24px 16px 24px 24px;
+    background-color: #ebf2ff;
+    color: black;
+    transition: width 0.3s ease-in-out, padding 0.3s ease-in-out;
+    resize: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+}
+ 
+.sidebar-container.collapsed .admin-avatar-container {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin: 10px 0 20px 0;
+    padding: 0;
+}
+ 
+.sidebar-container.collapsed .admin-avatar {
+    width: 30px !important;
+    height: 30px !important;
+    margin: 0 auto !important;
+    display: block;
+}
+ 
+.sidebar-container.collapsed .logo-section {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 0 5px 0;
+    padding: 10px;
+    width: 100%;
+    border-radius: 8px;
+}
+ 
+.sidebar-container.collapsed .menu-icon {
+    margin: 0 auto 15px;
+    align-self: center;
+}
+ 
+.sidebar-container.collapsed .logo {
+    opacity: 1;
+    position: static;
+    transform: none;
+    width: 45px;
+    height: 45px;
+    margin: 0 auto;
+    object-fit: contain;
+    background-color: #ebf2ff !important;
+    padding: 10px !important;
+    border-radius: 8px !important;
+}
+ 
+.sidebar-container.collapsed .divider {
+    margin: 0 auto 20px auto !important;
+    width: 60px;
+}
+ 
+.logo-section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 20px 5px;
+    width: 100%;
+    position: relative;
+    transition: all 0.3s ease-in-out;
+    flex-direction: column;
+    padding: 10px;
+    border-radius: 8px;
+}
+ 
+.menu-icon {
+    width: 28px;
+    height: 28px;
+    margin: 5px 0 0 5px;
+    color: white !important;
+    cursor: pointer;
+    transition: all 0.3s ease-in-out;
+    z-index: 10;
+    align-self: flex-start;
+}
+ 
+.logo {
+    width: 150px;
+    height: 90px;
+    transition: all 0.3s ease-in-out;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-top: 5px;
+    padding: 10px !important;
+    border-radius: 8px !important;
+}
+ 
+.divider {
+    background-color:var(--color-primary-light);
+    height: 1.5px;
+    margin: 50px 10px 20px 10px !important;
+    transition: all 0.3s ease-in-out;
+    width: calc(100% - 20px);
+   
+}
+ 
+.menu-list {
+    margin: 16px 0 0 0 !important;
+    padding-left: 0;
+}
+ 
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-radius: 50px;
+    margin: 8px 0;
+    padding: 8px 12px !important;
+    font-weight: 600 !important;
+    transition: all 0.3s ease-in-out;
+    overflow: hidden;
+}
+ 
+.menu-item:hover {
+    background-color: #d8ddec !important;
+}
+ 
+.menu-text {
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    color: white !important;
+    transition: opacity 0.3s ease-in-out;
+}
+ 
+.sidebar-container.collapsed .menu-text {
+    opacity: 0;
+    width: 0;
+    display: none;
+}
+ 
+/* Hide textual labels when sidebar is collapsed, keep only icons visible */
+.sidebar-container.collapsed .texticon {
+    opacity: 0;
+    width: 0;
+    display: none;
+}
+ 
+/* Optionally hide sub-menu content entirely when collapsed */
+.sidebar-container.collapsed .nav-content {
+    display: none;
+}
+ 
+ 
+ 
+.dropdown-menu {
+    font-family: 'Century Gothic', sans-serif !important;
+    font-size: 13px !important;
+}
+ 
+.menu-item,
+.menu-title,
+.menu-text-navbar {
+    font-family: 'Century Gothic', sans-serif !important;
+    font-size: 13px !important;
+}
+ 
+/* src/Components/Layout/SidebarComponent/Sidebar.css */
+ 
+/* Add this to your existing CSS */
+ 
+.sidebar-nav {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+ 
+.nav-item {
+    margin: 10px 0;
+}
+ 
+.nav-link {
+    margin-top: 6px;
+    position: relative;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    color: black;
+    text-decoration: none;
+    border-radius: 5px;
+    transition: all 0.3s ease;
+}
+ 
+.nav-link:hover {
+    color: white;
+    background-color: #1e2d65;
+    transform: translateX(5px);
+}
+ 
+.nav-content {
+    padding-left: 30px; /* Indentation for sub-menu */
+    margin-left: 10px;
+}
+ 
+.nav-content .nav-link {
+    padding: 5px 10px; /* Smaller padding for sub-menu items */
+    color: black;
+}
+ 
+.nav-content .nav-link:hover {
+    color: white;
+    background-color: #1e2d65;
+    transform: translateX(5px);
+}
+ 
+.nav-link.active {
+    color: white;
+    background-color: #1e2d65;
+    font-weight: bold;
+    transform: translateX(5px);
+}
+.nav-link .bi {
+    color: #d8ddec;
+    transition: color 0.3s ease;
+}
+ 
+.nav-link:hover .bi {
+    color: white;
+}
+ 
+.nav-link.active .bi {
+    color: white;
+}
+.nav-link img.Iconss {
+    margin-right: 10px;
+    color: #1e2d65;
+    background-color: #1e2d65;/* Add space between the icon and the text */
+}

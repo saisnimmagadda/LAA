@@ -64,7 +64,9 @@ builder.Services.AddSingleton<OperationsCorrelation>();
 builder.Services.AddSingleton<PRReportTables>();
 builder.Services.AddSingleton<FlowBehaviour>();
 
-
+builder.Services.AddSingleton<FlowBehaviours>();
+builder.Services.AddSingleton<ThresholdCalculator>();
+builder.Services.AddSingleton<PressureBehaviours>();
 
 
 

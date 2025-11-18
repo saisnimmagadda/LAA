@@ -1,0 +1,14 @@
+/* src/Components/Layout/TitleComponent.css */
+
+.titles-container {
+    padding-top: 22px;
+    padding-bottom: 22px;
+    background-color: #f5f5f5;
+}
+
+.title-text {
+    color: #012970;
+    font-size: 20px !important; /* Adjust the size as needed */
+    font-weight: bold !important; /* Make the title bold */
+    font-family: 'Century Gothic', sans-serif !important;
+}

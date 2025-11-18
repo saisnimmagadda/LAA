@@ -1,0 +1,125 @@
+.analysis-results {
+    padding: 20px;
+    max-width: 1400px;
+    margin: 0 auto;
+    font-family: Arial, sans-serif;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid #e0e0e0;
+}
+
+.header h1 {
+    color: #333;
+    margin: 0;
+}
+
+.back-button {
+    background-color: #007bff;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: background-color 0.3s;
+}
+
+.back-button:hover {
+    background-color: #0056b3;
+}
+
+.results-container {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+}
+
+.result-section {
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.result-section h2 {
+    color: #495057;
+    margin-top: 0;
+    margin-bottom: 15px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.content-box {
+    background-color: white;
+    border-radius: 5px;
+    padding: 15px;
+    border: 1px solid #dee2e6;
+}
+
+.leak-info-text,
+.leak-result-text {
+    white-space: pre-wrap;
+    font-family: 'Century Gothic', 'CenturyGothic', 'AppleGothic', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #101010;
+    margin: 0;
+    overflow-x: auto;
+}
+.leak-result-text{
+    /* background-color: #e6bfb0; */
+    font-weight: 600;
+}
+.table-container {
+    overflow-x: auto;
+}
+
+.causality-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.causality-table th,
+.causality-table td {
+    border: 1px solid #dee2e6;
+    padding: 8px 12px;
+    text-align: left;
+}
+
+.causality-table th {
+    background-color: #f8f9fa;
+    font-weight: 600;
+    color: #495057;
+}
+
+.causality-table tr:nth-child(even) {
+    background-color: #f8f9fa;
+}
+
+.causality-table tr:hover {
+    background-color: #e9ecef;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .header {
+        flex-direction: column;
+        gap: 15px;
+        align-items: flex-start;
+    }
+    
+    .analysis-results {
+        padding: 15px;
+    }
+    
+    .result-section {
+        padding: 15px;
+    }
+}

@@ -550,7 +550,7 @@ namespace Services.AnalysisAlgorithms
             else
             {
                 var ob = operationalLeaks[0];
-                string ress = $"The operational activity {ob.EventType} (ID {ob.OperationId}) significantly contributed to the negative Packing Rate, which in turn led to an increase in the positive Volume Balance within this VBS.";
+                string ress = $"Here Primary Cause is {primaryCause}, The operational activity {ob.EventType} (ID {ob.OperationId}) significantly contributed to the negative Packing Rate, which in turn led to an increase in the positive Volume Balance within this VBS.";
                 
                 if (operationCorrelations.Count == 0)
                 {
@@ -721,6 +721,195 @@ namespace Services.AnalysisAlgorithms
             return (res, effectedInstruments, effectedQualities);
         }
 
+
+
+        public (string, List<string>, List<string>) ResultMessageCalcPR(List<OperationalLeakAlarmsResult> operationalLeaks, List<OperationsCorrelationResults> operationCorrelations, List<GetTransientsResult> transients, List<string> supplyMeters, List<string> deliveryMeters, bool isLeak, Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, List<PumpOrValveStateDetectionResult> deviceChanges, List<ScraperDetectionResult> scraperDetections, List<DeviceStateToggleResult> toggles, string primaryCause
+                                                                        )
+        {
+            List<string> effectedInstruments = new List<string>();
+            List<string> effectedQualities = new List<string>();
+
+            string res = "";
+            if (!isLeak)
+            {
+                string result = $"Here Primary Cause is {primaryCause}, But as causality is low it seems this is real leak, The information regarding  causality operations are stored in operationsCausality.csv";
+                res += result;
+            }
+            else
+            {
+                var ob = operationalLeaks[0];
+                string ress = $"Here Primary Cause is {primaryCause}, The operational activity {ob.EventType} (ID {ob.OperationId}) significantly contributed to the negative Packing Rate, which in turn led to an increase in the positive Volume Balance within this VBS. But here measured pressure not getting transients as calculated pressure.";
+                ////var transient= transients.FirstOrDefault(t => t.Id == ob.TransientId);
+
+
+                if (operationCorrelations.Count == 0)
+                {
+                    int c1 = 0;
+                    foreach (var operation in operationalLeaks)
+                    {
+                        if (c1 >= 1) break;
+                        var transEvent = transients.FirstOrDefault(r => r.Id == operation.OperationId);
+                        effectedInstruments.Add(transEvent.InstrumentName);
+                        c1++;
+
+                    }
+                    return (ress, effectedInstruments, effectedQualities);
+                }
+
+
+                int c = 0;
+
+                foreach (var operation in operationalLeaks)
+                {
+                    if (c >= 1) break;
+                    var opEvent = operationCorrelations.FirstOrDefault(r => r.EventId == operation.OperationId);
+                    var transEvent = transients.FirstOrDefault(r => r.Id == operation.TransientId);
+                    effectedInstruments.Add(transEvent!.InstrumentName);
+                    DateTime operationStartTime = opEvent!.EventStartTime;
+                    string effectedFlow = opEvent.EffectedFlows;
+                    List<string> effectedFlows = effectedFlow.Split(", ", StringSplitOptions.RemoveEmptyEntries).ToList();
+                    effectedInstruments.AddRange(effectedFlows);
+
+                    if (opEvent.EventStartTime == opEvent.EventEndTime)
+                    {
+                        if (opEvent.EventType == "ValveStateDetected" || opEvent.EventType == "PumpStateDetected")
+                        {
+                            foreach (var obj in deviceChanges)
+                            {
+                                string quality = "";
+                                if (obj.DetectedTime == opEvent.EventStartTime)
+                                {
+                                    if (obj.IsGoodQuality) quality = "Good";
+                                    else quality = "Bad";
+
+                                    effectedInstruments.Add(obj.InstrumentName);
+                                    if (quality == "Bad") effectedQualities.Add(obj.InstrumentName);
+                                    break;
+                                }
+                            }
+                        }
+                        else
+                        {
+                            foreach (var obj in scraperDetections)
+                            {
+                                string quality = "";
+                                if (obj.IsGoodQuality) quality = "Good";
+                                else quality = "Bad";
+
+                                effectedInstruments.Add(obj.InstrumentName);
+                                if (quality == "Bad") effectedQualities.Add(obj.InstrumentName);
+                            }
+                        }
+
+                    }
+                    else
+                    {
+
+                        bool toggleEvent = toggles.Any(t => t.EventType == operation.EventType);
+                        if (toggleEvent)
+                        {
+                            foreach (var obj in toggles)
+                            {
+                                string quality = "";
+                                if (obj.IsGoodQuality) quality = "Good";
+                                else quality = "Bad";
+
+
+                                if (obj.ToggleStart == opEvent.EventStartTime && obj.ToggleEnd == opEvent.EventEndTime && obj.EventType == operation.EventType)
+                                {
+                                    effectedInstruments.Add(obj.InstrumentName);
+                                    if (quality == "Bad") effectedQualities.Add(obj.InstrumentName);
+                                    break;
+                                }
+                            }
+                        }
+                        else
+                        {
+                            var effectedDevice = deviceChanges.Where(transient => Math.Abs((opEvent.EventStartTime - transient.DetectedTime).TotalMinutes) <= 5).ToList();
+                            var effectedScraper = scraperDetections.Where(transient => Math.Abs((opEvent.EventStartTime - (DateTime)transient.StartTime!).TotalMinutes) <= 5).ToList();
+                            if (operation.EventType == "VBSStartUp")
+                            {
+                                // Find the latest delivery meter startup before operation
+                                var latestDeliveryStartup = deliveryMeters
+                                    .Where(meter => instrumentStartUps.ContainsKey(meter))
+                                    .SelectMany(meter => instrumentStartUps[meter]
+                                        .Where(startTime => startTime <= operationStartTime)
+                                        .Select(startTime => new { Meter = meter, StartTime = startTime }))
+                                    .OrderByDescending(x => x.StartTime)
+                                    .FirstOrDefault();
+                                var latestSupplyStartup = supplyMeters
+                                    .Where(meter => instrumentStartUps.ContainsKey(meter))
+                                    .SelectMany(meter => instrumentStartUps[meter]
+                                        .Where(startTime => startTime <= operationStartTime)
+                                        .Select(startTime => new { Meter = meter, StartTime = startTime }))
+                                    .OrderByDescending(x => x.StartTime)
+                                    .FirstOrDefault();
+
+                                if ((latestSupplyStartup == null && latestDeliveryStartup != null) || (latestDeliveryStartup != null && latestDeliveryStartup.StartTime < latestSupplyStartup!.StartTime))
+                                {
+                                    effectedInstruments.Add(latestDeliveryStartup.Meter);
+                                    effectedInstruments.Add(latestSupplyStartup!.Meter);
+                                }
+
+                            }
+                            else if (operation.EventType == "VBSShutDown")
+                            {
+                                // Find the latest delivery meter startup before operation
+                                var latestSupplyShutIn = supplyMeters
+                                    .Where(meter => instrumentShutDowns.ContainsKey(meter))
+                                    .SelectMany(meter => instrumentShutDowns[meter]
+                                        .Where(startTime => startTime <= operationStartTime)
+                                        .Select(startTime => new { Meter = meter, StartTime = startTime }))
+                                    .OrderByDescending(x => x.StartTime)
+                                    .FirstOrDefault();
+                                var latestDeliveryShutIn = deliveryMeters
+                                    .Where(meter => instrumentShutDowns.ContainsKey(meter))
+                                    .SelectMany(meter => instrumentShutDowns[meter]
+                                        .Where(startTime => startTime <= operationStartTime)
+                                        .Select(startTime => new { Meter = meter, StartTime = startTime }))
+                                    .OrderByDescending(x => x.StartTime)
+                                    .FirstOrDefault();
+
+                                if ((latestDeliveryShutIn == null && latestSupplyShutIn != null) || (latestSupplyShutIn != null && latestSupplyShutIn.StartTime < latestDeliveryShutIn.StartTime))
+                                {
+
+                                    effectedInstruments.Add(latestSupplyShutIn.Meter);
+                                    effectedInstruments.Add(latestDeliveryShutIn.Meter);
+                                }
+
+                            }
+
+
+                            if (effectedDevice.Any() || effectedScraper.Any())
+                            {
+                                if (effectedScraper.Any())
+                                {
+                                    effectedInstruments.Add(effectedScraper[0].InstrumentName);
+                                    if (!effectedScraper[0].IsGoodQuality) effectedQualities.Add(effectedScraper[0].InstrumentName);
+                                }
+                                if (effectedDevice.Any())
+                                {
+                                    effectedInstruments.Add(effectedDevice[0].InstrumentName);
+                                    if (!effectedDevice[0].IsGoodQuality) effectedQualities.Add(effectedDevice[0].InstrumentName);
+
+                                }
+                            }
+
+                        }
+
+                    }
+
+                    c++;
+
+                }
+
+
+                return (ress, effectedInstruments, effectedQualities);
+
+
+            }
+            return (res, effectedInstruments, effectedQualities);
+        }
 
         public (string, List<string>, List<string>) ResultMessageBoth(double fbCausality, double prCausality, List<OperationalLeakAlarmsResult> operationalLeaksFb, List<FlowMetersIsolationResult> flowIsolations, List<DetailedOperationsResult> detailedOperations, bool isLeak, List<ManuallyClosedOrBadlyClosed> manuallyOrBadlyClosedValves,
                                                                      List<OperationalLeakAlarmsResult> operationalLeaksPR, List<OperationsCorrelationResults> operationCorrelations, List<GetTransientsResult> transients, List<string> supplyMeters, List<string> deliveryMeters, Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, List<PumpOrValveStateDetectionResult> deviceChanges, List<ScraperDetectionResult> scraperDetections, List<DeviceStateToggleResult> toggles)

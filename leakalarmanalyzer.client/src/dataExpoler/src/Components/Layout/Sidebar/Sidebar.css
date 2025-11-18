@@ -1,0 +1,290 @@
+.sidebar-drawer {
+    flex-shrink: 0;
+    transition: width 0.3s ease-in-out;
+    position: relative;
+}
+
+.sidebar-container {
+    width: 324px;
+    box-sizing: border-box;
+    background-color: var(--color-primary-light);
+    color: white;
+    height: calc(100vh - 46px);
+    position: fixed;
+    top: 0;
+    border-radius: 10px;
+    margin: 24px 16px 24px 24px;
+    padding: 20px;
+    transition: width 0.3s ease-in-out, padding 0.3s ease-in-out;
+    overflow-y: auto;
+    overflow-x: hidden;
+    font-size: 13px !important;
+    color: white !important;
+    display: flex;
+    flex-direction: column;
+    max-width: 700px;
+    will-change: width;
+}
+
+.resize-handle {
+    position: absolute;
+    top: 0;
+    right: -4px;
+    width: 8px;
+    height: 100%;
+    cursor: ew-resize;
+    background-color: transparent;
+    z-index: 1000;
+}
+
+.resize-handle:hover,
+.resize-handle:active {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+body.resizing {
+    cursor: ew-resize;
+    user-select: none;
+}
+
+.sidebar-container::-webkit-scrollbar {
+    width: 8px;
+}
+
+.sidebar-container::-webkit-scrollbar-track {
+    background: #3e3d45;
+}
+
+.sidebar-container::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 4px;
+}
+
+.sidebar-container::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+.sidebar-container.collapsed {
+    width: 80px;
+    padding: 10px 5px;
+    margin: 24px 16px 24px 24px;
+    transition: width 0.3s ease-in-out, padding 0.3s ease-in-out;
+    resize: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.sidebar-container.collapsed .admin-avatar-container {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    margin: 10px 0 20px 0;
+    padding: 0;
+}
+
+.sidebar-container.collapsed .admin-avatar {
+    width: 30px !important;
+    height: 30px !important;
+    margin: 0 auto !important;
+    display: block;
+}
+
+.sidebar-container.collapsed .logo-section {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 0 5px 0;
+    padding: 0;
+    width: 100%;
+}
+
+.sidebar-container.collapsed .menu-icon {
+    margin: 0 auto 15px;
+    align-self: center;
+}
+
+.sidebar-container.collapsed .logo {
+    opacity: 1;
+    position: static;
+    transform: none;
+    width: 45px;
+    height: 45px;
+    margin: 0 auto;
+    object-fit: contain;
+}
+
+.sidebar-container.collapsed .dividers {
+    margin: 0 auto 20px auto !important;
+    width: 60px;
+}
+
+.logo-section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 20px 5px;
+    width: 100%;
+    position: relative;
+    transition: all 0.3s ease-in-out;
+    flex-direction: column;
+}
+
+.menu-icon {
+    width: 28px;
+    height: 28px;
+    margin: 5px 0 0 5px;
+    color: white !important;
+    cursor: pointer;
+    transition: all 0.3s ease-in-out;
+    z-index: 10;
+    align-self: flex-start;
+}
+
+.logo {
+    width: 150px;
+    height: 90px;
+    transition: all 0.3s ease-in-out;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-top: 5px;
+}
+
+.dividers {
+    background-color: var(--color-background-accent);
+    height: 1.5px;
+    margin: 0px 0px 20px 10px !important;
+    transition: all 0.3s ease-in-out;
+    width: calc(100% - 30px);
+}
+
+.menu-list {
+    margin: 16px 0 0 0 !important;
+    padding-left: 0;
+}
+
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-radius: 50px;
+    margin: 8px 0;
+    padding: 8px 12px !important;
+    font-weight: 600 !important;
+    transition: all 0.3s ease-in-out;
+    overflow: hidden;
+}
+
+.menu-item:hover {
+    background-color: #7ED387 !important;
+}
+
+.menu-text {
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    color: white !important;
+    transition: opacity 0.3s ease-in-out;
+}
+
+.sidebar-container.collapsed .menu-text {
+    opacity: 0;
+    width: 0;
+    display: none;
+}
+
+.tree-section {
+    flex-grow: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    white-space: nowrap;
+    min-width: 0;
+    max-width: 100%;
+    position: relative;
+}
+
+.tree-section::-webkit-scrollbar {
+    width: 8px;
+    height: 0;
+}
+
+.tree-section::-webkit-scrollbar-track {
+    background: var(--color-primary-light);
+}
+
+.tree-section::-webkit-scrollbar-thumb {
+    background: var(--color-background-accent);
+    border-radius: 4px;
+}
+
+.tree-section::-webkit-scrollbar-thumb:hover {
+    background: var(--color-background-accent);
+}
+
+.MuiTreeView-root {
+    width: 100%;
+    min-width: 100%;
+    overflow-x: hidden;
+}
+
+.MuiTreeItem-content {
+    width: 100% !important;
+    overflow: hidden !important;
+    background-color: transparent !important;
+}
+
+.MuiTreeItem-content:focus,
+.MuiTreeItem-content:active,
+.MuiTreeItem-content.Mui-selected {
+    background-color: transparent !important;
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.MuiTreeItem-label {
+    font-family: 'Century Gothic', sans-serif !important;
+    font-size: 13px !important;
+    color: var( --color-text-primary) !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    max-width: 90% !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    -moz-user-select: none !important;
+    -ms-user-select: none !important;
+}
+
+/* Arrow icon styling */
+.MuiTreeItem-iconContainer {
+    color: var( --color-text-primary) !important;
+}
+
+.MuiTreeItem-iconContainer svg {
+    color: var(--color-text-primary) !important;
+    fill: var(--primary-text) !important;
+}
+
+.MuiTreeItem-iconContainer .MuiSvgIcon-root {
+    color: var(--color-text-primary) !important;
+    fill: var(--color-text-primary) !important;
+}
+
+.MuiTreeItem-root {
+    overflow: hidden !important;
+    white-space: nowrap !important;
+}
+
+.dropdown-menu {
+    font-family: 'Century Gothic', sans-serif !important;
+    font-size: 13px !important;
+}
+
+.menu-item,
+.menu-title,
+.menu-text-navbar {
+    font-family: 'Century Gothic', sans-serif !important;
+    font-size: 13px !important;
+}
+
+.css-cio3a7{display:-webkit-box;display:-webkit-flex;display:-ms-flexbox;display:flex;-webkit-align-items:center;-webkit-box-align:center;-ms-flex-align:center;align-items:center;width:100%;padding:1px 57px 5px 0px !important;gap:15px;-webkit-flex-direction:row;-ms-flex-direction:row;flex-direction:row;}

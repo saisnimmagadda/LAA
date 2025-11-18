@@ -1,0 +1,130 @@
+.main-content {
+    flex-grow: 1;
+    padding: 24px;
+    overflow-y: auto;
+    transition: margin-left 0.3s ease-in-out, width 0.3s ease-in-out;
+    margin-left: var(--sidebar-width, calc(324px + 25px));
+    width: calc(100% - var(--sidebar-width, calc(324px + 25px)));
+    transition-delay: 0s;
+    padding-bottom: 64px;
+    display: flex;
+    flex-direction: column;
+}
+
+.main-content > * {
+    flex: 1;
+    min-height: calc(100vh - 46px);
+}
+
+.main-content.closed {
+    margin-left: calc(80px + 25px);
+    width: calc(100% - calc(80px + 25px));
+}
+
+.content-box {
+    background-color: var(--color-background-secondary) !important;
+    border-radius: 10px;   
+    width: 100%;
+    margin-left: 0;
+    box-sizing: border-box;
+    border: 1px solid var(--color-border-light);
+}
+
+.content-box .MuiGrid-item {
+    padding-top: 3px !important;
+    display: flex;
+    flex-direction: column;
+}
+
+.label {
+    font-size: 13px !important;
+    font-family: 'Century Gothic', sans-serif !important;
+    font-weight: 500;
+    margin: 0 0 4px 0;
+    color: #333;
+    line-height: 1.2;
+}
+
+.dropdown {
+    background: #FFFFFF;
+    height: 30px;
+    border-radius: 4px;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    font-family: 'Century Gothic', sans-serif !important;
+    font-size: 13px !important;
+    min-width: 260px;
+    outline: none;
+}
+
+.dropdown .MuiOutlinedInput-notchedOutline {
+    border: 1px solid #E0E0E0 !important;
+    transition: border-color 0.2s ease-in-out;
+}
+
+.dropdown.Mui-focused .MuiOutlinedInput-notchedOutline {
+    border: 2px solid #808080 !important;
+    border-radius: 4px;
+}
+
+.form-control-container {
+    position: relative;
+    z-index: 1;
+}
+
+.content-box .MuiMenu-paper {
+    margin-top: 3px !important;
+    border-radius: 4px !important;
+    border: 2px solid #808080 !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15) !important;
+}
+
+.content-box .MuiMenu-list {
+    padding: 0 !important;
+    background-color: #FFFFFF !important;
+}
+
+.content-box .MuiMenuItem-root {
+    font-family: 'Century Gothic', sans-serif !important;
+    font-size: 13px !important;
+    min-height: 32px !important;
+    padding: 6px 16px !important;
+}
+
+.content-box .MuiMenuItem-root:hover {
+    background-color: #767676 !important;
+    color: #FFFFFF !important;
+}
+
+.submit-button {
+    background-color: #66D676 !important;
+    transition: all 0.2s ease-in-out !important;
+    text-transform: none !important;
+    height: 25px !important;
+    width:55px !important;
+    font-family: 'Century Gothic', sans-serif !important;
+    font-size: 13px !important;
+    border-radius: 4px !important;
+    border: 2px solid transparent !important;
+    position: relative !important;
+}
+
+.submit-button:hover {
+    background-color: #66D676 !important;
+    opacity: 0.9;
+}
+
+.submit-button:active {
+    background-color: #146c43 !important;
+}
+
+/* .submit-button.clicked {
+    border: 3px solid #808080 !important;
+} */
+
+.submit-button:focus {
+    border: 2px solid #808080 !important;
+    outline: none !important;
+}
+

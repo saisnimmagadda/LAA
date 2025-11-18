@@ -68,7 +68,7 @@ namespace LeakAlarmAnayzer.server.Controllers
                 }
                 var networkX = await _dataLoadingService.GetNetWorkX(configData, analyzeRequest.Model, analyzeRequest.Vbs, trendCsvFiles);
 
-                var vbsInfo = _dataLoadingService.GetVBSInfo(networkX, structuredConfigData);
+                var vbsInfo = _dataLoadingService.GetVBSInfo(networkX, structuredConfigData, analyzeRequest.Vbs);
 
                 (string primaryCause, List<DateTime>ldTimes )= _primaryCauseAnalysisService.AnalyzeBasicParameters(csvFileName, secondCycleStartDate, analyzeRequest.LeakStartTime);
                 DateTime firstCycleDate = analyzeRequest.LeakStartTime.AddSeconds(-(_commonOperations.GetSeconds(analyzeRequest.AvgPeriod)));

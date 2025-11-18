@@ -21,6 +21,8 @@ namespace Domain.Entities
         public List<string> OtherInstruments { get; set; } = new();
         public List<string> AllInstruments { get; set; } = new();
 
+        public List<string> CalculatedPressures { get; set; } = new();
+
 
 
     }

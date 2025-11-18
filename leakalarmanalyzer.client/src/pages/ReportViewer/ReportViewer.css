@@ -1,0 +1,233 @@
+:root {
+  --ink: #1a202c;
+  --muted: #718096;
+  --rule: #2B6CB0;
+  --heading: #2d3748;
+  --paper: #fff;
+  --bg: #f7fafc;
+  --card: #ffffff;
+  --border: #e2e8f0;
+  --primary: #2563eb;
+  --secondary: #0891b2;
+  --accent: #059669;
+  --warning: #d97706;
+  --gradient-start: #1e40af;
+  --gradient-end: #0891b2;
+}
+.page {
+  /* width: 1024px; */
+  /* margin: 24px auto; */
+  background: var(--paper);
+  padding: 48px 56px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .08), 0 8px 32px rgba(37, 99, 235, .04);
+  border-radius: 16px;
+  min-height: calc(100vh - 48px);
+  position: relative;
+  border: 1px solid rgba(37, 99, 235, .08);
+}
+.report-viewer {
+  width: 100%;
+  height: 100vh;
+  background: var(--bg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.report-controls {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  display: flex;
+  gap: 8px;
+  z-index: 1000;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border-radius: 8px;
+  padding: 4px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.back-button {
+  background: linear-gradient(135deg, #2563eb, #0891b2);
+  color: white;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 4px 12px rgba(37,99,235,0.25);
+}
+
+.back-button:hover {
+  background: linear-gradient(135deg, #1d4ed8, #0891b2);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(37,99,235,0.35);
+}
+
+.download-html-button {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.download-html-button:hover {
+  background: var(--bg);
+  border-color: var(--rule);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+.download-pdf-button {
+  background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 4px 12px rgba(37,99,235,0.25);
+}
+
+.download-pdf-button:hover {
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(37,99,235,0.35);
+}
+
+.report-content {
+  flex: 1;
+  overflow: auto;
+  background: #f7fafc;
+  padding: 0;
+}
+
+/* Override the report HTML styles to work within the viewer */
+.report-content .page {
+  margin: 0;
+  box-shadow: none;
+  border-radius: 0;
+  border: none;
+  min-height: auto;
+  width: 100%;
+  max-width: none;
+}
+
+.report-content .header-controls {
+  position: fixed;
+  top: 80px;
+  right: 20px;
+  z-index: 1000;
+}
+
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 16px;
+}
+
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid #e2e8f0;
+  border-top: 4px solid #2563eb;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.loading-container p {
+  color: #718096;
+  font-size: 16px;
+  margin: 0;
+}
+
+.error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 16px;
+  text-align: center;
+}
+
+.error-container h2 {
+  color: #e53e3e;
+  margin: 0;
+}
+
+.error-container p {
+  color: #718096;
+  margin: 0;
+}
+
+/* Style the report iframe */
+.report-iframe {
+  width: 100%;
+  height: 100vh;
+  border: none;
+  background: var(--bg);
+}
+
+/* The page styles are now injected directly into the iframe content */
+
+/* Ensure the report content takes full width and height */
+.report-content iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+/* Make sure the report HTML content is properly contained */
+.report-content > * {
+  max-width: 100%;
+}
+
+/* Hide PDF download button in the report */
+.report-iframe {
+  width: 100%;
+  height: 100vh;
+  border: none;
+  background: white;
+}
+
+/* CSS to hide PDF download button in the iframe content */
+.report-iframe::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 1;
+}

@@ -1,0 +1,138 @@
+.context-menu {
+  background: #ffffff;
+  border: 1px solid #ccc;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  padding: 4px 0;
+  min-width: 220px;
+  font-family: 'Century Gothic', sans-serif;
+  font-size: 13px;
+  border-radius: 4px;
+  z-index: 1300;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-5px);
+  transition: opacity 0.15s ease-in-out, transform 0.15s ease-in-out, visibility 0.15s ease-in-out;
+}
+
+.context-menu.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.context-menu-item {
+  padding: 8px 16px;
+  cursor: pointer;
+  position: relative;
+  color: #333;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  min-height: 32px;
+  transition: background-color 0.15s ease;
+}
+
+.context-menu-item:hover {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+
+.context-menu-separator {
+  height: 1px;
+  background-color: #E3E7EA;
+  margin: 4px 0;
+}
+
+.menu-item-content {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  justify-content: space-between;
+}
+
+.submenu-arrow {
+  margin-left: 8px;
+  font-size: 12px;
+  color: #666;
+}
+
+.has-submenu {
+  position: relative;
+}
+
+/* Create hover zones to prevent accidental submenu closing */
+.has-submenu::before,
+.has-submenu::after {
+  content: '';
+  position: absolute;
+  width: 20px;
+  height: 100%;
+  top: 0;
+}
+
+.has-submenu::before {
+  left: -20px;
+}
+
+.has-submenu::after {
+  right: -20px;
+}
+
+.submenu {
+  position: absolute;
+  background: #ffffff;
+  border: 1px solid #ccc;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  padding: 4px 0;
+  min-width: 180px;
+  border-radius: 4px;
+  z-index: 1301;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-5px);
+  transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out, visibility 0.2s ease-in-out;
+}
+
+/* Show submenu on parent hover */
+.has-submenu:hover > .submenu {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0);
+}
+
+/* When submenu appears below */
+.submenu[style*="top: 0"] {
+  padding-top: 4px;
+}
+
+/* When submenu appears above */
+.submenu[style*="bottom: 0"] {
+  padding-bottom: 4px;
+}
+
+/* Extend hover areas for better submenu accessibility */
+.submenu::before {
+  content: '';
+  position: absolute;
+  width: 20px;
+  height: 100%;
+  top: 0;
+}
+
+/* Position hover area based on submenu position */
+.submenu[style*="left: 100%"]::before {
+  left: -20px;
+}
+
+.submenu[style*="right: 100%"]::before {
+  right: -20px;
+}
+
+.context-menu-item.disabled {
+  color: #999;
+  cursor: default;
+  pointer-events: none;
+}
+
+.context-menu-item.disabled:hover {
+  background-color: transparent;
+}

@@ -15,12 +15,14 @@ namespace Services.AnalysisAlgorithms.FB
         private readonly IConfiguration _configuration;
         public readonly int previousMinutes;
         public readonly FlowBehaviour _flowBehaviour;
-        public DetailedOperationalAnalysis(CommonOperations commonOperations, IConfiguration configuration, FlowBehaviour flowBehaviour)
+        public readonly FlowBehaviours _flowBehaviours;
+        public DetailedOperationalAnalysis(CommonOperations commonOperations, IConfiguration configuration, FlowBehaviour flowBehaviour, FlowBehaviours flowBehaviours)
         {
             _commonOperations = commonOperations;
             _configuration = configuration;
             previousMinutes = int.Parse(_configuration["PreviousDataMinutes"]!);
-           _flowBehaviour = flowBehaviour;
+            _flowBehaviour = flowBehaviour;
+            _flowBehaviours = flowBehaviours;
         }
 
         public DetailedOperationsResult StartUpLagDetection(DateTime vbsStartUptime, List<InstrumentConnectionEvent> connectionEvents, Dictionary<string,
@@ -765,7 +767,8 @@ namespace Services.AnalysisAlgorithms.FB
                     }
                 }
 
-                var rocEVents = _flowBehaviour.GetFlowBehaviors(instrumentsLocalTimes, valueDataCache, supplyMeters, deliveryMeters, connectionEvents, vbs);
+                ////var rocEVents = _flowBehaviour.GetFlowBehaviors(instrumentsLocalTimes, valueDataCache, supplyMeters, deliveryMeters, connectionEvents, vbs);
+                var rocEVents = _flowBehaviours.GetFlowBehaviors( valueDataCache, supplyMeters, deliveryMeters, connectionEvents);
                 foreach (var obj in rocEVents)
                 {
                     bool hasMatchingEvent1 = result.Any(r => (r.EventType == "VBSStartUp" || r.EventType == "VBSShutDown") && obj.EventStartTime >= r.EventStartTime && obj.EventStartTime <= r.EventEndTime);

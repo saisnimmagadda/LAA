@@ -39,6 +39,7 @@ namespace Services
 
                 ////    data1 = _inputDataRepository.LoadLDData(ldParams, csvFiles);
                 ////}
+                
                 var data= _inputDataRepository.ReadParamSeries(csvFile,new List<string>(), true, false);
                 
                 sortedTimes = data["FlowBalance"].Select(x => x.Time).OrderBy(t => t).ToList();

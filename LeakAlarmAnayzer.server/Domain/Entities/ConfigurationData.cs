@@ -17,6 +17,7 @@ namespace Domain.Entities
 
         public DataTable? TblLkCoef { get; set; }
         public DataTable? TblSystem { get; set; }
+        public DataTable? TblVbs { get; set; }
 
         public int Persistence {  get; set; }
         public string HistoricalFrequency { get; set; } = string.Empty;

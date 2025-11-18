@@ -1,11 +1,14 @@
 ﻿using Domain.AnalysisEntities;
 using Domain.AnalysisEntities.FB;
 using Domain.AnalysisEntities.PR;
+using Domain.Entities;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace Services.AnalysisAlgorithms.PR
 {
@@ -387,6 +390,7 @@ namespace Services.AnalysisAlgorithms.PR
 
                     }
                     string s = $"This operation made transients in pressure {transEvent!.InstrumentName} and created negative Packing Rate";
+                    
                     resMessages.Add(s);
 
                     tableRow.EffectedFlowMeters = resMessages;
@@ -400,6 +404,248 @@ namespace Services.AnalysisAlgorithms.PR
             return res;
         }
 
+
+
+        public List<LeakResultTable> GetLeakResultCalcPR(List<OperationalLeakAlarmsResult> causality, List<DetailedOperationsResult> detailedOperations, List<GetTransientsResult> transients, List<PumpOrValveStateDetectionResult> deviceChanges, List<ScraperDetectionResult> scraperDetections, 
+                                                         List<DeviceStateToggleResult> toggles, List<OperationsCorrelationResults> operationCorrelations, Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, DateTime firstCycleDate, string primaryCause,
+                                                         List<GetTransientsResult> pressureTransients, ConfigurationData configData, List<string> pressureInstruments)
+        {
+            List<LeakResultTable> res = new List<LeakResultTable>();
+            foreach (var operation in causality)
+            {
+                if (operation.CausalityScore < 0.3) continue;
+                LeakResultTable tableRow = new LeakResultTable();
+                string operationType = operation.EventType;
+                tableRow.OperationId = operation.OperationId;
+                tableRow.OperationType = operationType;
+                tableRow.PrimaryCause = primaryCause;
+
+
+                if (operation.EventType == "Pressure Transient/s")
+                {
+                    var transEvent = transients.FirstOrDefault(f => f.Id == operation.OperationId);
+                    if (transEvent!.TransientStartTime < firstCycleDate) continue;
+
+                    string durationMessage = $" {transEvent.TransientStartTime} - {transEvent.TransientEndTime} ";
+                    tableRow.OperationDuration = durationMessage;
+                    List<string> resMessages = new List<string>();
+                    string message = $"Here calculated pressure  {transEvent.InstrumentName} having transients during {transEvent.TransientStartTime} to {transEvent.TransientEndTime}, created negative Packing Rate";
+                    string legName = transEvent.InstrumentName.Split(':')[0];
+                    string position = transEvent.InstrumentName.Split(':')[1];
+
+                    if (position == "UpstreamPressure")
+                    {
+                        string upnode = configData.TblDEVICE!.AsEnumerable().Where(row => row.Field<string>("NAME") == legName).Select(row => row.Field<string>("UPNODE")).FirstOrDefault()!;
+                        string pressurInstrumentName = configData.TblSENSOR!.AsEnumerable().Where(row => row.Field<string>("NODE") == upnode).Select(row => row.Field<string>("NAME")).FirstOrDefault(n => pressureInstruments.Contains(n!))!;
+                        bool transientPresent = pressureTransients.Any(t => t.InstrumentName == pressurInstrumentName && t.TransientStartTime >= transEvent.TransientStartTime && t.TransientEndTime <= transEvent.TransientEndTime);
+                        if (!transientPresent)
+                        {
+                            string s1 = $" But the measured pressure doesn't have transients.";
+                            message = message + s1;
+                        }
+                    }
+                    else if (position == "DownstreamPressure")
+                    {
+                        string dnnode = configData.TblDEVICE!.AsEnumerable().Where(row => row.Field<string>("NAME") == legName).Select(row => row.Field<string>("DNNODE")).FirstOrDefault()!;
+                        string pressurInstrumentName = configData.TblSENSOR!.AsEnumerable().Where(row => row.Field<string>("NODE") == dnnode).Select(row => row.Field<string>("NAME")).FirstOrDefault(n => pressureInstruments.Contains(n!))!;
+                        bool transientPresent = pressureTransients.Any(t => t.InstrumentName == pressurInstrumentName && t.TransientStartTime >= transEvent.TransientStartTime && t.TransientEndTime <= transEvent.TransientEndTime);
+                        if (!transientPresent)
+                        {
+                            string s1 = $" But the measured pressure doesn't have transients.";
+                            message = message + s1;
+                        }
+                    }
+
+                    resMessages.Add(message);
+                    tableRow.EffectedFlowMeters = resMessages;
+                }
+                else
+                {
+                    var opEvent = operationCorrelations.FirstOrDefault(r => r.EventId == operation.OperationId);
+                    if (opEvent!.EventStartTime < firstCycleDate) continue;
+                    var transEvent = transients.FirstOrDefault(r => r.Id == operation.TransientId);
+                    List<string> resMessages = new List<string>();
+
+                    if (opEvent!.EventStartTime == opEvent.EventEndTime)
+                    {
+                        string durationMessage = $" {opEvent.EventStartTime}";
+                        tableRow.OperationDuration = durationMessage;
+                        if (opEvent.EventType == "ValveStateDetected" || opEvent.EventType == "PumpStateDetected")
+                        {
+
+
+                            foreach (var obj in deviceChanges)
+                            {
+                                string device = "";
+                                string quality = "";
+                                if (obj.DetectedTime == opEvent.EventStartTime)
+                                {
+                                    if (obj.IsValveStateDetected) device = "Valve";
+                                    else device = "Pump";
+                                    if (obj.IsGoodQuality) quality = "Good";
+                                    else quality = "Not Good";
+                                    string res1 = $"The {device} {obj.InstrumentName}'s state changed at {opEvent.EventStartTime} with {quality} quality.";
+                                    resMessages.Add(res1);
+                                }
+                            }
+
+
+                        }
+                        else
+                        {
+
+
+                            foreach (var obj in scraperDetections)
+                            {
+                                string quality = "";
+                                if (obj.IsGoodQuality) quality = "Good";
+                                else quality = "Bad";
+                                if (obj.StartTime == opEvent.EventStartTime && obj.IsScraperDetected)
+                                {
+
+                                    string res2 = $"The scaraper {obj.InstrumentName} detected at {obj.MilePost} at {opEvent.EventStartTime} with {quality} quality.";
+                                    resMessages.Add(res2);
+                                }
+                                else if (obj.StartTime == opEvent.EventStartTime && obj.EndTime == opEvent.EventEndTime && obj.IsScraperLaunched)
+                                {
+
+                                    string res2 = $"The scaraper {obj.InstrumentName} launched at {obj.MilePost} at {opEvent.EventStartTime} with {quality} quality.";
+                                    resMessages.Add(res2);
+                                }
+                                else if (obj.StartTime == opEvent.EventStartTime && obj.EndTime == opEvent.EventEndTime && obj.IsScraperRecieved)
+                                {
+
+                                    string res2 = $"The scaraper {obj.InstrumentName} received at {obj.MilePost} at {opEvent.EventStartTime} with {quality} quality.";
+                                    resMessages.Add(res2);
+                                }
+
+                            }
+
+
+                        }
+
+                    }
+                    else
+                    {
+                        bool toggleEvent = toggles.Any(t => t.EventType == operation.EventType);
+                        string durationMessage = $" {opEvent.EventStartTime} - {opEvent.EventEndTime}";
+                        tableRow.OperationDuration = durationMessage;
+                        if (toggleEvent)
+                        {
+                            foreach (var obj in toggles)
+                            {
+                                string quality = "";
+                                if (obj.IsGoodQuality) quality = "Good";
+                                else quality = "Bad";
+                                string device = "";
+                                if (operation.EventType == "PumpStateToggle") device = "Pump";
+                                else device = "Valve";
+
+                                if (obj.ToggleStart == opEvent.EventStartTime && obj.ToggleEnd == opEvent.EventEndTime && obj.EventType == operation.EventType)
+                                {
+                                    string res2 = $"The {device} {obj.InstrumentName} toggled at {obj.MilePost} during {opEvent.EventStartTime} to {opEvent.EventEndTime} with {quality} quality.";
+                                    resMessages.Add(res2);
+                                }
+                            }
+                        }
+                        else
+                        {
+                            var effectedDevice = deviceChanges.Where(transient => Math.Abs((opEvent.EventStartTime - transient.DetectedTime).TotalMinutes) <= 5).ToList();
+                            var effectedScraper = scraperDetections.Where(transient => Math.Abs((opEvent.EventStartTime - (DateTime)transient.StartTime!).TotalMinutes) <= 5).ToList();
+                            var detailedOp = detailedOperations.FirstOrDefault(r => r.Id == operation.OperationId);
+                            var effectedSupplyFlows = detailedOp.EffectedSupplyMeters;
+                            var effectedDeliveryFlows = detailedOp.EffectedDeliveryMeters;
+                            if (operation.EventType == "VBSStartUp")
+                            {
+                                resMessages = StartUpMessage(detailedOp.EventStartTime, detailedOp.EventEndTime, effectedSupplyFlows, effectedDeliveryFlows, instrumentStartUps);
+
+                            }
+                            else if (operation.EventType == "VBSShutDown")
+                            {
+                                resMessages = ShutDownMessage(detailedOp, effectedSupplyFlows, effectedDeliveryFlows, instrumentShutDowns);
+
+                            }
+                            else if (operation.EventType == "ROCEvent")
+                            {
+                                resMessages = ROCMessage(detailedOp, effectedSupplyFlows, effectedDeliveryFlows);
+
+                            }
+                            else if (operation.EventType == "MeterSwitchOver")
+                            {
+                                resMessages = SwitchOverMessage(detailedOp.EventStartTime, detailedOp.EventEndTime, effectedSupplyFlows, effectedDeliveryFlows, instrumentStartUps, instrumentShutDowns);
+
+                            }
+                            else if (operation.EventType == "ConnectionDisconnection")
+                            {
+                                resMessages = ConnectionDisconnectionMessage(detailedOp.EventStartTime, detailedOp.EventEndTime, effectedSupplyFlows, effectedDeliveryFlows, instrumentStartUps, instrumentShutDowns);
+
+                            }
+                            if (effectedDevice.Any() || effectedScraper.Any())
+                            {
+                                string res1 = $"The device/s ";
+                                if (effectedScraper.Any())
+                                {
+                                    string qualityString = effectedScraper[0].IsGoodQuality ? "Good" : "Not Good";
+                                    res1 += $"{effectedScraper[0].InstrumentName} with {qualityString} quality";
+
+                                }
+                                if (effectedDevice.Any())
+                                {
+                                    string qualityString = effectedDevice[0].IsGoodQuality ? "Good" : "Not Good";
+                                    res1 += $"{effectedDevice[0].InstrumentName} with {qualityString} quality";
+
+
+                                }
+                                res1 += " also changed their State.";
+                                resMessages.Add(res1);
+                            }
+
+
+
+                        }
+
+
+
+                    }
+                    string s = $"This operation made transients in calculated pressure {transEvent!.InstrumentName} and created negative Packing Rate.";
+                    string legName= transEvent.InstrumentName.Split(':')[0];
+                    string position = transEvent.InstrumentName.Split(':')[1];
+
+                    if(position== "UpstreamPressure")
+                    {
+                        string upnode = configData.TblDEVICE!.AsEnumerable().Where(row => row.Field<string>("NAME") == legName).Select(row => row.Field<string>("UPNODE")).FirstOrDefault()!;
+                        string pressurInstrumentName = configData.TblSENSOR!.AsEnumerable().Where(row => row.Field<string>("NODE") == upnode).Select(row => row.Field<string>("NAME")).FirstOrDefault(n => pressureInstruments.Contains(n!))!;
+                        bool transientPresent = pressureTransients.Any(t=>t.InstrumentName == pressurInstrumentName && t.TransientStartTime>= transEvent.TransientStartTime && t.TransientEndTime<= transEvent.TransientEndTime);
+                        if (!transientPresent)
+                        {
+                            string s1 = $" But the measured pressure doesn't have transients.";
+                            s = s + s1;
+                        }
+                    }
+                    else if(position== "DownstreamPressure")
+                    {
+                        string dnnode = configData.TblDEVICE!.AsEnumerable().Where(row => row.Field<string>("NAME") == legName).Select(row => row.Field<string>("DNNODE")).FirstOrDefault()!;
+                        string pressurInstrumentName = configData.TblSENSOR!.AsEnumerable().Where(row => row.Field<string>("NODE") == dnnode).Select(row => row.Field<string>("NAME")).FirstOrDefault(n => pressureInstruments.Contains(n!))!;
+                        bool transientPresent = pressureTransients.Any(t => t.InstrumentName == pressurInstrumentName && t.TransientStartTime >= transEvent.TransientStartTime && t.TransientEndTime <= transEvent.TransientEndTime);
+                        if (!transientPresent)
+                        {
+                            string s1 = $" But the measured pressure doesn't have transients.";
+                            s = s + s1;
+                        }
+                    }
+
+                    resMessages.Add(s);
+
+                    tableRow.EffectedFlowMeters = resMessages;
+                }
+
+                res.Add(tableRow);
+
+
+            }
+
+            return res;
+        }
         public List<AffectedInstrumentsDetailsTable> GetAffectedInstrumentsTable(List<OperationalLeakAlarmsResult> causality, List<DetailedOperationsResult> detailedOperations, List<GetTransientsResult> transients, List<PumpOrValveStateDetectionResult> deviceChanges, List<ScraperDetectionResult> scraperDetections, List<DeviceStateToggleResult> toggles, List<OperationsCorrelationResults> operationCorrelations, List<string> notGoodFlowMeters, Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, DateTime firstCycleDate, List<string> deliveryMeters)
         {
             List<AffectedInstrumentsDetailsTable> res = new List<AffectedInstrumentsDetailsTable>();

@@ -1,0 +1,9 @@
+/* Target the search input specifically to override padding */
+.MuiTextField-root .MuiInputBase-root.MuiOutlinedInput-root {
+    padding-left: 0px !important;
+}
+
+/* Alternative: Target by component structure */
+.MuiTextField-root .MuiInputBase-root {
+    padding-left: 0px !important;
+}

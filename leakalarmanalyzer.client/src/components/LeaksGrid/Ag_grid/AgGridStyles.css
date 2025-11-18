@@ -1,0 +1,452 @@
+/* Custom AG Grid Styles */
+.custom-ag-grid {
+    --ag-header-background-color: #1e2d65;
+    --ag-header-foreground-color: #fff;
+    --ag-header-cell-hover-background-color: #1e2d65;
+    --ag-header-cell-moving-background-color: #1e2d65;
+   
+    /* Border radius for rounded corners */
+    border-radius: 10px;
+    overflow: hidden;
+   
+    /* Enable horizontal scrollbars */
+    --ag-scrollbar-track-color: #f1f1f1;
+    --ag-scrollbar-thumb-color: #1e2d65;
+    --ag-scrollbar-width: 8px;
+    --ag-scrollbar-height: 8px;
+   
+    /* Row styles */
+    --ag-row-background-color: #ebf2ff;
+    --ag-odd-row-background-color: #ebf2ff;
+    --ag-row-hover-color: #d4e3ff;
+   
+    /* Border colors */
+    --ag-border-color: #c5d9ff;
+    --ag-row-border-color: #c5d9ff;
+   
+    /* Floating filter styles */
+    --ag-control-panel-background-color: #ebf2ff;
+    --ag-subheader-background-color: #ebf2ff;
+    --ag-subheader-toolbar-background-color: #ebf2ff;
+   
+    /* Font settings */
+    --ag-font-family: 'Century Gothic', Arial, sans-serif;
+    --ag-font-size: 13px;
+   
+    /* Pagination styles */
+    --ag-selected-tab-underline-color: #1e2d65;
+    --ag-selected-tab-underline-width: 2px;
+   
+    /* Filter input styles */
+    --ag-input-focus-border-color: #1e2d65;
+    --ag-checkbox-checked-color: #1e2d65;
+}
+ 
+/* Header specific styling */
+.custom-ag-grid .ag-header {
+    background-color: #1e2d65 !important;
+    color: #ffffff !important;
+    border-bottom: 1px solid #c5d9ff;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+}
+.ag-horizontal-right-spacer{
+    display: none;
+}
+.custom-ag-grid .ag-header-cell :hover {
+    background-color: #1e2d65 !important;
+    color: #ffffff !important;
+    border-right: 1px solid #2a3e7a;
+    font-family: 'Century Gothic', Arial, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+}
+.custom-ag-grid .ag-header-cell {
+    background-color: #1e2d65;
+    color: #ffffff !important;
+    border-right: 1px solid #2a3e7a;
+    font-family: 'Century Gothic', Arial, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+}
+ 
+.custom-ag-grid .ag-header-cell:hover {
+    background-color: #1e2d65 !important;
+}
+.css-j5053v{cursor:pointer;-webkit-box-flex:1;-webkit-flex-grow:1;-ms-flex-positive:1;flex-grow:1;color:#ffffff !important;display:-webkit-box;display:-webkit-flex;display:-ms-flexbox;display:flex;-webkit-align-items:center;-webkit-box-align:center;-ms-flex-align:center;align-items:center;-webkit-box-pack:center;-ms-flex-pack:center;-webkit-justify-content:center;justify-content:center;gap:8px;text-align:center;}
+.custom-ag-grid .ag-header-cell-label {
+    color: #ffffff !important;
+    justify-content: center;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+ 
+.custom-ag-grid .ag-header-cell-text {
+    color: #ffffff !important;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+ 
+.custom-ag-grid .ag-sort-indicator-container {
+    color: #ffffff !important;
+}
+ 
+.custom-ag-grid .ag-icon {
+    color: #ffffff !important;
+}
+ 
+/* Custom header class styling */
+.custom-ag-grid .custom-header {
+    background-color: #1e2d65 !important;
+    color: #ffffff !important;
+    border-right: 1px solid #2a3e7a;
+    font-family: 'Century Gothic', Arial, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+}
+ 
+.custom-ag-grid .custom-header:hover {
+    background-color: #1e2d65 !important;
+}
+ 
+/* Filter icon hover styling */
+.custom-ag-grid .MuiIconButton-root:hover .MuiSvgIcon-root {
+    color: #ffffff !important;
+}
+ 
+.custom-ag-grid .MuiIconButton-root .MuiSvgIcon-root {
+    color: #ffffff !important;
+}
+ 
+/* Floating filter header */
+.custom-ag-grid .ag-floating-filter-full-body {
+    background-color: #ebf2ff !important;
+    border-bottom: 1px solid #c5d9ff;
+}
+ 
+.custom-ag-grid .ag-floating-filter-input {
+    background-color: #fff !important;
+    border: 1px solid #c5d9ff;
+    border-radius: 4px;
+    font-family: 'Century Gothic', Arial, sans-serif;
+    font-size: 12px;
+    padding: 4px 8px;
+}
+ 
+.custom-ag-grid .ag-floating-filter-input:focus {
+    border-color: #1e2d65 !important;
+    box-shadow: 0 0 0 2px rgba(30, 45, 101, 0.2);
+}
+ 
+/* Row styling */
+.custom-ag-grid .ag-row {
+    background-color: #ebf2ff !important;
+    border-bottom: 1px solid #c5d9ff;
+}
+ 
+.custom-ag-grid .ag-row:hover {
+    background-color: #d4e3ff !important;
+}
+ 
+/* Empty grid body background */
+.custom-ag-grid .ag-body-viewport {
+    background-color: #ebf2ff !important;
+}
+ 
+.custom-ag-grid .ag-body-viewport-wrapper {
+    background-color: #ebf2ff !important;
+}
+ 
+.custom-ag-grid .ag-center-cols-container {
+    background-color: #ebf2ff !important;
+}
+ 
+.custom-ag-grid .ag-center-cols-viewport {
+    background-color: #ebf2ff !important;
+}
+ 
+/* Empty state background */
+.custom-ag-grid .ag-overlay-no-rows-wrapper {
+    background-color: #ebf2ff !important;
+}
+ 
+.custom-ag-grid .ag-overlay-no-rows-center {
+    background-color: #ebf2ff !important;
+}
+ 
+.custom-ag-grid .ag-cell {
+    color: #1e2d65 !important;
+    font-family: 'Century Gothic', Arial, sans-serif;
+    font-size: 13px;
+    border-right: 1px solid #f0f0f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+ 
+ 
+.custom-ag-grid .ag-paging-button {
+    color: #1e2d65 !important;
+    border: 1px solid #1e2d65;
+    background-color: #fff;
+    border-radius: 4px;
+    margin: 0 2px;
+}
+[class^=ag-], [class^=ag-]:focus, [class^=ag-]:after, [class^=ag-]:before {
+    box-sizing: border-box;
+    outline: none;
+ 
+}
+.ag-header-cell:not(.ag-header-cell-auto-height) .ag-header-cell-comp-wrapper {
+    height: 100%;
+    display: flex;
+    background-color: #1e2d65 !important;
+    align-items: center;
+}
+ 
+.custom-ag-grid .ag-paging-button:hover {
+    background-color: #1e2d65 !important;
+    color: #fff !important;
+}
+ 
+.custom-ag-grid .ag-paging-button.ag-disabled {
+    color: #ccc !important;
+    border-color: #ccc !important;
+    cursor: not-allowed;
+}
+ 
+/* Page size selector */
+.custom-ag-grid .ag-paging-page-size {
+    color: #1e2d65 !important;
+    font-family: 'Century Gothic', Arial, sans-serif;
+}
+ 
+/* Pagination arrows and icons */
+.custom-ag-grid .ag-paging-button .ag-icon {
+    color: #1e2d65 !important;
+    font-size: 14px !important;
+    display: inline-block !important;
+    visibility: visible !important;
+}
+ 
+.custom-ag-grid .ag-paging-button:hover .ag-icon {
+    color: #fff !important;
+}
+ 
+.custom-ag-grid .ag-paging-button.ag-disabled .ag-icon {
+    color: #ccc !important;
+}
+ 
+/* Additional pagination icon styling */
+.custom-ag-grid .ag-paging-panel .ag-icon {
+    color: #1e2d65 !important;
+}
+ 
+.custom-ag-grid .ag-paging-panel .ag-icon:hover {
+    color: #fff !important;
+}
+ 
+/* Ensure pagination buttons are visible */
+.custom-ag-grid .ag-paging-panel .ag-paging-button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    padding: 4px 8px !important;
+    margin: 0 2px !important;
+    border: 1px solid #1e2d65 !important;
+    background-color: #fff !important;
+    color: #1e2d65 !important;
+    border-radius: 4px !important;
+    cursor: pointer !important;
+    font-family: 'Century Gothic', Arial, sans-serif !important;
+    font-size: 13px !important;
+}
+ 
+/* Force pagination icons to be visible */
+.custom-ag-grid .ag-paging-panel .ag-icon {
+    font-family: 'agGridAlpine' !important;
+    font-style: normal !important;
+    font-weight: normal !important;
+    font-variant: normal !important;
+    text-transform: none !important;
+    line-height: 1 !important;
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+    display: inline-block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+ 
+/* Specific pagination arrow icons */
+.custom-ag-grid .ag-paging-panel .ag-icon-first {
+    content: "\f100" !important;
+}
+ 
+.custom-ag-grid .ag-paging-panel .ag-icon-previous {
+    content: "\f101" !important;
+}
+ 
+.custom-ag-grid .ag-paging-panel .ag-icon-next {
+    content: "\f102" !important;
+}
+ 
+.custom-ag-grid .ag-paging-panel .ag-icon-last {
+    content: "\f103" !important;
+}
+ 
+.custom-ag-grid .ag-paging-panel .ag-paging-button:hover {
+    background-color: #1e2d65 !important;
+    color: #fff !important;
+}
+ 
+.custom-ag-grid .ag-paging-panel .ag-paging-button.ag-disabled {
+    color: #ccc !important;
+    border-color: #ccc !important;
+    cursor: not-allowed !important;
+    background-color: #f5f5f5 !important;
+}
+ 
+/* Loading overlay */
+.custom-ag-grid .ag-overlay-loading-wrapper {
+    background-color: rgba(235, 242, 255, 0.9);
+}
+ 
+.custom-ag-grid .ag-overlay-loading-center {
+    color: #1e2d65;
+    font-family: 'Century Gothic', Arial, sans-serif;
+}
+ 
+/* No rows overlay */
+.custom-ag-grid .ag-overlay-no-rows-wrapper {
+    background-color: #ebf2ff;
+}
+ 
+.custom-ag-grid .ag-overlay-no-rows-center {
+    color: #1e2d65;
+    font-family: 'Century Gothic', Arial, sans-serif;
+    font-size: 14px;
+}
+ 
+/* Filter menu */
+.custom-ag-grid .ag-menu {
+    background-color: #fff !important;
+    border: 1px solid #c5d9ff;
+    box-shadow: 0 4px 8px rgba(30, 45, 101, 0.1);
+}
+ 
+.custom-ag-grid .ag-menu-header {
+    background-color: #1e2d65 !important;
+    color: #fff !important;
+}
+ 
+.custom-ag-grid .ag-filter-toolpanel-header {
+    background-color: #1e2d65 !important;
+    color: #fff !important;
+}
+ 
+/* Custom row class for actions column */
+.custom-ag-grid .ag-cell-inline-editing {
+    background-color: #fff !important;
+}
+ 
+/* Ensure action buttons are properly aligned */
+.custom-ag-grid .ag-cell[col-id="actions"] {
+    padding: 4px;
+}
+ 
+/* Hide only vertical scrollbars */
+.custom-ag-grid .ag-body-vertical-scroll-viewport {
+    scrollbar-width: none !important; /* Firefox */
+    -ms-overflow-style: none !important; /* IE and Edge */
+}
+ 
+.custom-ag-grid .ag-body-vertical-scroll-viewport::-webkit-scrollbar {
+    display: none !important; /* Chrome, Safari, Opera */
+}
+ 
+.custom-ag-grid .ag-body-vertical-scroll-viewport {
+    overflow: hidden !important;
+}
+ 
+/* Enable horizontal scrolling with styled scrollbars */
+.custom-ag-grid .ag-body-horizontal-scroll-viewport {
+    scrollbar-width: thin !important; /* Firefox */
+    scrollbar-color: #1e2d65 #f1f1f1 !important; /* Firefox */
+    -ms-overflow-style: auto !important; /* IE and Edge */
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+}
+ 
+.custom-ag-grid .ag-body-horizontal-scroll-viewport::-webkit-scrollbar {
+    height: 8px !important;
+    display: block !important;
+    width: 8px !important;
+}
+ 
+.custom-ag-grid .ag-body-horizontal-scroll-viewport::-webkit-scrollbar-track {
+    background: #f1f1f1 !important;
+    border-radius: 4px !important;
+    -webkit-border-radius: 4px !important;
+}
+ 
+.custom-ag-grid .ag-body-horizontal-scroll-viewport::-webkit-scrollbar-thumb {
+    background: #1e2d65 !important;
+    border-radius: 4px !important;
+    -webkit-border-radius: 4px !important;
+    border: none !important;
+}
+ 
+.custom-ag-grid .ag-body-horizontal-scroll-viewport::-webkit-scrollbar-thumb:hover {
+    background: #162347 !important;
+}
+ 
+.custom-ag-grid .ag-body-horizontal-scroll-viewport::-webkit-scrollbar-thumb:active {
+    background: #0f1a3d !important;
+}
+ 
+/* Additional scrollbar styling for all scrollable areas */
+.custom-ag-grid .ag-body-viewport {
+    scrollbar-width: thin !important;
+    scrollbar-color: #1e2d65 #f1f1f1 !important;
+}
+ 
+.custom-ag-grid .ag-body-viewport::-webkit-scrollbar {
+    width: 8px !important;
+    height: 8px !important;
+}
+ 
+.custom-ag-grid .ag-body-viewport::-webkit-scrollbar-track {
+    background: #f1f1f1 !important;
+    border-radius: 4px !important;
+}
+ 
+.custom-ag-grid .ag-body-viewport::-webkit-scrollbar-thumb {
+    background: #1e2d65 !important;
+    border-radius: 4px !important;
+}
+ 
+.custom-ag-grid .ag-body-viewport::-webkit-scrollbar-thumb:hover {
+    background: #162347 !important;
+}
+ 
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .custom-ag-grid {
+        --ag-font-size: 12px;
+    }
+   
+    .custom-ag-grid .ag-header-cell {
+        font-size: 12px;
+    }
+   
+    .custom-ag-grid .ag-cell {
+        font-size: 12px;
+    }
+}
