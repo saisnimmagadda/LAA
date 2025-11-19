@@ -91,7 +91,7 @@ namespace Services.AnalysisAlgorithms.FB
                 else
                 {
                     var detailedOp = detailedOperations.FirstOrDefault(f => f.Id == opId);
-                    if ((detailedOp!.EventStartTime < firstCycleDate)) continue;
+                 ////   if ((detailedOp!.EventStartTime < firstCycleDate)) continue;
                     List<string> effectedSupply = detailedOp!.EffectedSupplyMeters;
                     List<string> effectedDelivery = detailedOp!.EffectedDeliveryMeters;
                     var affObj1 = new AffectedInstrumentsDetailsTable();
@@ -409,7 +409,7 @@ namespace Services.AnalysisAlgorithms.FB
                 if (isFlowIsolation)
                 {
                     var obj = flowIsolations.FirstOrDefault(r => r.Id == operation.OperationId);
-                    if (obj!.StartTime < firstCycleDate) continue;
+                  ///  if (obj!.StartTime < firstCycleDate) continue;
 
                     var tableRow = GetFlowIsolationsResult(operation, obj, primaryCause, instrumentStartUps, instrumentShutDowns, deliveries);
                     string res = "This operation caused positive flow balance, which raised a positive volume balance calculations.";
@@ -420,7 +420,7 @@ namespace Services.AnalysisAlgorithms.FB
                 else
                 {
                     var obj = detailedOperations.FirstOrDefault(r => r.Id == operation.OperationId);
-                    if (obj!.EventStartTime < firstCycleDate) continue;
+                  ///  if (obj!.EventStartTime < firstCycleDate) continue;
                     ////if (!IsFBEffected(instantFbs, impactReference, obj.EventStartTime, obj.EventEndTime)) continue;
 
                     string operationType = operation.EventType;

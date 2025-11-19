@@ -27,6 +27,8 @@ namespace Domain.ReportsResult.ResultDTO
 		public List<SeriesDto> OtherSeries { get; init; } = new();
 		public List<SeriesDto> EffectedQualitySeries { get; init; } = new(); // ^Quality.csv
 		public List<string> LeakDetectionParameters { get; init; } = new(); // Formatted as "PARAMETER_NAME:VALUE&INDEX"
+		public bool DebugMode	{ get; set; } = false;
+	
 	}
 
 }

@@ -451,7 +451,7 @@ namespace Services.AnalysisAlgorithms.PR
                         bool transientPresent = pressureTransients.Any(t => t.InstrumentName == pressurInstrumentName && t.TransientStartTime >= transEvent.TransientStartTime && t.TransientEndTime <= transEvent.TransientEndTime);
                         if (!transientPresent)
                         {
-                            string s1 = $" But the measured pressure doesn't have transients.";
+                            string s1 = $" due to pipeline pressure measured pressure {pressurInstrumentName} doesn't have transients.";
                             message = message + s1;
                         }
                     }
@@ -618,7 +618,7 @@ namespace Services.AnalysisAlgorithms.PR
                         bool transientPresent = pressureTransients.Any(t=>t.InstrumentName == pressurInstrumentName && t.TransientStartTime>= transEvent.TransientStartTime && t.TransientEndTime<= transEvent.TransientEndTime);
                         if (!transientPresent)
                         {
-                            string s1 = $" But the measured pressure doesn't have transients.";
+                            string s1 = $" Due to pipeline pressure the measured pressure {pressurInstrumentName} doesn't have transients.";
                             s = s + s1;
                         }
                     }
@@ -629,7 +629,7 @@ namespace Services.AnalysisAlgorithms.PR
                         bool transientPresent = pressureTransients.Any(t => t.InstrumentName == pressurInstrumentName && t.TransientStartTime >= transEvent.TransientStartTime && t.TransientEndTime <= transEvent.TransientEndTime);
                         if (!transientPresent)
                         {
-                            string s1 = $" But the measured pressure doesn't have transients.";
+                            string s1 = $" Due to pipeline pressure the measured pressure {pressurInstrumentName} doesn't have transients.";
                             s = s + s1;
                         }
                     }

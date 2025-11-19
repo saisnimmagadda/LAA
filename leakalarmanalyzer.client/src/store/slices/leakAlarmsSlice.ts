@@ -67,6 +67,19 @@ export interface DragDropResponse {
 	series: SeriesDto[];
 }
 
+export interface DebugFileResultDto {
+	FileName?: string;
+	fileName?: string;
+	FileData?: Record<string, (string | null)[]>;
+	fileData?: Record<string, (string | null)[]>;
+}
+
+export interface DebugResponse {
+	success: boolean;
+	files?: DebugFileResultDto[];
+	errorMessage?: string;
+}
+
 interface LeakAlarmsState {
 	data: LeakIncident[];
 	filtered: LeakIncident[];
@@ -204,6 +217,7 @@ export const analyzeLeakAlarm = createAsyncThunk(
 	  return {
 		id: req.id,
 		success: response.data.success,
+		debugMode: Boolean(response.data?.debugMode ?? response.data?.DebugMode),
 		request: req,
 		errorMessage: response.data.errorMessage||'Analysis failed'
 	  };
@@ -232,6 +246,35 @@ export const generateReport = createAsyncThunk(
 			return response.data;
 		} catch (error) {
 			console.error('Failed to generate report:', error);
+			throw error;
+		}
+	}
+);
+
+export const fetchDebugData = createAsyncThunk<DebugResponse, AnalysisRequest>(
+	'leakAlarms/debug',
+	async (req: AnalysisRequest) => {
+		const dateStartTime = new Date(req.StartTime);
+		const dateEndTime   = req.EndTime ? new Date(req.EndTime) : null;
+		try {
+			const payload = {
+				Id: req.id,
+				Model: req.model,
+				Vbs: req.vbs,
+				AvgPeriod: req.vbsAvgPeriod,
+				LeakSize: req.leakSize,
+				LeakDistance: req.leakDistance ?? '',
+				LeakLeg: req.leakLeg,
+				StartTime: isoLocalUnspecified(dateStartTime),
+				EndTime: dateEndTime ? isoLocalUnspecified(dateEndTime) : null,
+			};
+			console.log('POSTing Debug JSON:', JSON.stringify(payload)); // verify exactly what's sent
+			const response = await axios.post<DebugResponse>('http://localhost:5014/api/Debug/Debugging', payload, {
+				headers: { 'Content-Type': 'application/json' }
+			});
+			return response.data;
+		} catch (error) {
+			console.error('Failed to fetch debug data:', error);
 			throw error;
 		}
 	}

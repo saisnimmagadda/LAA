@@ -262,13 +262,13 @@ namespace Services.AnalysisAlgorithms.FB
                         effectedFlowmeter = flowMeter;
                     }
                 }
-                var obj = detailedOps.FirstOrDefault(x => x.Id == opObj.EventId);
-                if (obj != null) {
-                    if (supplyInstruments.Contains(effectedFlowmeter)) obj.EffectedSupplyMeters.Add(effectedFlowmeter);
-                    else obj.EffectedDeliveryMeters.Add(effectedFlowmeter);
-                }
+                ////var obj = detailedOps.FirstOrDefault(x => x.Id == opObj.EventId);
+                ////if (obj != null) {
+                ////    if (supplyInstruments.Contains(effectedFlowmeter)) obj.EffectedSupplyMeters.Add(effectedFlowmeter);
+                ////    else obj.EffectedDeliveryMeters.Add(effectedFlowmeter);
+                ////}
                 
-                opObj.EffectedMeters.Add(effectedFlowmeter);
+                ////opObj.EffectedMeters.Add(effectedFlowmeter);
             }
             catch (Exception ex)
             {

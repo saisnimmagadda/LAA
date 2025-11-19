@@ -9,6 +9,7 @@ const GridPage = lazy(() => import('./pages/GridPage/GridPage'));
 const AnalysisResults = lazy(() => import('./pages/AnalysisResults/AnalysisResults'));
 const LeakResults = lazy(() => import('./pages/LeakResults/LeakResults'));
 const ReportViewer = lazy(() => import('./pages/ReportViewer/ReportViewer'));
+const DebugViewer = lazy(() => import('./pages/DebugViewer/DebugViewer'));
 const LeaksGrid = lazy(() => import('./components/LeaksGrid/Ag_grid'));
 const Trends = lazy(() => import('./dataExpoler/src/App.tsx'));
 
@@ -41,6 +42,7 @@ const App: React.FC = () => {
             <Route path="analysis-results" element={<AnalysisResults />} />
             <Route path="leak-results" element={<LeakResults />} />
             <Route path="report-viewer" element={<ReportViewer />} />
+            <Route path="debug-viewer" element={<DebugViewer />} />
           </Route>
           <Route path="/trends" element={<Trends />}>
           

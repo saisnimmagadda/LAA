@@ -145,7 +145,7 @@ namespace Services.AnalysisAlgorithms.PR
 
                         if (shouldEnd && currentStart.HasValue)
                         {
-                            if (currentStart.Value >= secondCycleStartTime)
+                            if (endTime >= secondCycleStartTime)
                             {
                                 GetTransientsResult obj = new GetTransientsResult()
                                 {

@@ -115,7 +115,7 @@ namespace Services
                 List<ManuallyClosedOrBadlyClosed> manuallyOrBadlyClosedValves = new List<ManuallyClosedOrBadlyClosed>();
                 List<FlowMetersIsolationResult> flowMetersIsolatedByValves = new List<FlowMetersIsolationResult>();
                 List<DetailedOperationsResult> detailedOperations = new List<DetailedOperationsResult>();
-
+                List <FlowRocResult>flowRocs = new List<FlowRocResult >();
                 if (effectedFlowMeters.Any())
                 {
                     manuallyOrBadlyClosedValves = _flowMetersIsolation.ValvesClosedManuallyOrBadly(graph, _valueDataCache, _qualityDataCache);
@@ -125,16 +125,19 @@ namespace Services
                 }
                 if (!flowMetersIsolatedByValves.Any() || !effectedFlowMeters.Any())
                 {
-                    detailedOperations = _detailedOperationalAnalysis.DetailedOperations(operationalTypesResult, startUpres.N_connected, startUpres.ConnectionEvents, _valueDataCache, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, instrumentMilePosts, qualityRes.Instrumentaverages, qualityRes.RocResults, meterSwitchDetails, startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, secondCycleStartTime, csvResultsPath, analyzeRequest.LeakEndTime, instrumentsLocalTimes, analyzeRequest.Vbs);
+                    (detailedOperations, flowRocs) = _detailedOperationalAnalysis.DetailedOperations(operationalTypesResult, startUpres.N_connected, startUpres.ConnectionEvents, _valueDataCache, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, instrumentMilePosts, qualityRes.Instrumentaverages, qualityRes.RocResults, meterSwitchDetails, startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, secondCycleStartTime, csvResultsPath, analyzeRequest.LeakEndTime, instrumentsLocalTimes, analyzeRequest.Vbs);
                 }
 
                 var operationalEvents = _dynamicCorrelation.GetFormattedEvents(detailedOperations, flowMetersIsolatedByValves, analyzeRequest.LeakStartTime, analyzeRequest.LeakEndTime, analyzeRequest.LeakMilePost);
 
                 
 
-                (bool isOperationalLeakFB, List<OperationalLeakAlarmsResult> operationalLeaksFB, double fbCausalitySum, List<(DateTime Time, double Value)> instantFbs) = _dynamicCorrelation.CorrelateOperationalLeaks(operationalEvents, analyzeRequest.AvgPeriod, configData.HistoricalFrequency, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, _valueDataCache, configData.TblLEG!, configData.ModelFrequency, startUpres.ConnectionEvents, flowMetersIsolatedByValves.Any(), csvResultsPath, analyzeRequest.Vbs, startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, qualityRes.RocResults, ldTimes, detailedOperations);
+                (bool isOperationalLeakFB, List<OperationalLeakAlarmsResult> operationalLeaksFB, double fbCausalitySum, List<(DateTime Time, double Value)> instantFbs) = _dynamicCorrelation.CorrelateOperationalLeaks(operationalEvents, analyzeRequest.AvgPeriod, configData.HistoricalFrequency, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, _valueDataCache, configData.TblLEG!, configData.ModelFrequency, startUpres.ConnectionEvents, flowMetersIsolatedByValves.Any(), csvResultsPath, analyzeRequest.Vbs, startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, flowRocs, ldTimes, detailedOperations);
 
-
+                if (flowRocs.Count > 0)
+                {
+                    _detailedOperationalAnalysis.SaveFlowRocResults(flowRocs, "FlowRocs", csvResultsPath);
+                }
                 if (detailedOperations.Count > 0)
                 {
                     _detailedOperationalAnalysis.SaveDetailedOperationalResultsToCsv(detailedOperations, "Detailed Operational Analysis", csvResultsPath);

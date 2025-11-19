@@ -62,8 +62,13 @@ namespace Services.AnalysisAlgorithms.PR
                 _commonOperations.SaveDataTableToCsv(operationalTypesResult, "OperationalEventsFinalResult", csvResultsPath);
                
                 List<DetailedOperationsResult> detailedOperations;
+                List<FlowRocResult> flowRocs = new List<FlowRocResult>();
+                (detailedOperations, flowRocs) = _detailedOperationalAnalysis.DetailedOperations(operationalTypesResult, startUpres.N_connected, startUpres.ConnectionEvents, valueDataCache, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, instrumentMilePosts, qualityRes.Instrumentaverages, qualityRes.RocResults, meterSwitchDetails, startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, secondCycleStartTime, csvResultsPath, analyzeRequest.LeakEndTime, instrumentsLocalTimes, analyzeRequest.Vbs);
 
-                detailedOperations = _detailedOperationalAnalysis.DetailedOperations(operationalTypesResult, startUpres.N_connected, startUpres.ConnectionEvents, valueDataCache, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, instrumentMilePosts, qualityRes.Instrumentaverages, qualityRes.RocResults, meterSwitchDetails, startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, secondCycleStartTime, csvResultsPath, analyzeRequest.LeakEndTime, instrumentsLocalTimes, analyzeRequest.Vbs);
+                if (flowRocs.Count > 0)
+                {
+                    _detailedOperationalAnalysis.SaveFlowRocResults(flowRocs, "FlowRocs", csvResultsPath);
+                }
 
                 return (detailedOperations, startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, qualityRes.NotGoodFlowMeters);
 
@@ -77,5 +82,8 @@ namespace Services.AnalysisAlgorithms.PR
             return (new List<DetailedOperationsResult>(), new Dictionary<string, List<DateTime>>(), new Dictionary<string, List<DateTime>>(), new List<string>());
 
         }
+
+
+
     }
 }

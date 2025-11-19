@@ -106,8 +106,8 @@ namespace LeakAlarmAnayzer.server.Controllers
                 _commonOperations.SaveData(res, leakInfo, csvResultsPath);
                 await _leakAlarmsService.UpdateIsAnalyzedAsync(request.Id, 1);
 
-
-                return Ok(new { success = true });
+                bool debugModeOn = Convert.ToBoolean(_configuration["DebugMode"]);
+                return Ok(new { success = true , debugMode=debugModeOn});
             }
             catch (Exception ex)
             {

@@ -427,6 +427,9 @@ const LeaksGrid: React.FC<LeaksGridProps> = memo(({
           
           // Check if analysis was successful
           if (result.payload && typeof result.payload === 'object' && 'success' in result.payload && result.payload.success) {
+            const analyzeDebugMode = Boolean(
+                (result.payload as any)?.debugMode ?? (result.payload as any)?.DebugMode
+            );
             console.log('✅ Analysis successful, generating report automatically...');
             
             // Automatically generate report with same parameters
@@ -438,11 +441,15 @@ const LeaksGrid: React.FC<LeaksGridProps> = memo(({
             const leakData = hookData.find(item => item.Id === id) || null;
             
             if (leakData && reportResult.payload) {
+              const reportData = reportResult.payload as BackendReportResponse;
+              const reportDebugMode = Boolean(reportData?.DebugMode ?? reportData?.debugMode);
+              const debugMode = analyzeDebugMode || reportDebugMode;
               // Navigate to report viewer
               navigate('/report-viewer', {
                 state: {
                   leakData,
-                  reportData: reportResult.payload as BackendReportResponse
+                  reportData,
+                  debugMode
                 }
               });
               console.log('📊 Report opened in viewer automatically');
@@ -483,11 +490,14 @@ const LeaksGrid: React.FC<LeaksGridProps> = memo(({
             const result = await dispatch(generateReport(reportPayload as any));
             const leakData = hookData.find(item => item.Id === id) || null;
             if (leakData && result.payload) {
+                const reportData = result.payload as BackendReportResponse;
+                const debugMode = Boolean(reportData?.DebugMode ?? reportData?.debugMode);
                 // Navigate to report viewer instead of downloading
                 navigate('/report-viewer', {
                     state: {
                         leakData,
-                        reportData: result.payload as BackendReportResponse
+                        reportData,
+                        debugMode
                     }
                 });
                 console.log('📊 Report opened in viewer');

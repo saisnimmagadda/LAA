@@ -7,16 +7,23 @@ import { buildReportHtml } from '../../components/LeaksGrid/gridutils/buildRepor
 interface ReportViewerState {
   leakData: LeakIncident;
   reportData: BackendReportResponse;
+  debugMode?: boolean;
 }
 
 const ReportViewer: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const viewerState = location.state as ReportViewerState | undefined;
   const [reportHtml, setReportHtml] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
+  const debugModeEnabled = Boolean(
+    viewerState?.debugMode ??
+    viewerState?.reportData?.DebugMode ??
+    viewerState?.reportData?.debugMode
+  );
 
   useEffect(() => {
-    const state = location.state as ReportViewerState;
+    const state = viewerState;
     
     if (!state?.leakData || !state?.reportData) {
       console.error('Missing report data, redirecting to grid');
@@ -55,10 +62,20 @@ const ReportViewer: React.FC = () => {
       console.error('Error generating report:', error);
       setIsLoading(false);
     }
-  }, [location.state, navigate]);
+  }, [viewerState, navigate]);
 
   const handleBack = () => {
     navigate('/grid');
+  };
+
+  const handleDebugClick = () => {
+    if (viewerState?.leakData) {
+      navigate('/debug-viewer', {
+        state: {
+          leakData: viewerState.leakData
+        }
+      });
+    }
   };
 
   if (isLoading) {
@@ -137,6 +154,12 @@ const ReportViewer: React.FC = () => {
   return (
     <div className="report-viewer">
       <div className="report-controls">
+        {debugModeEnabled && (
+          <button onClick={handleDebugClick} className="debug-button" title="Debug Mode">
+            <span>🐞</span>
+            <span>Debug</span>
+          </button>
+        )}
         <button onClick={handleBack} className="back-button" title="Back to Grid">
           <span>←</span>
           <span>Back to Grid</span>

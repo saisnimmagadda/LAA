@@ -712,7 +712,7 @@ namespace Services.AnalysisAlgorithms.FB
         }
 
         public  (double, List<DateTime>, List<DateTime>, List<double>, List<double>, double, double) ImpactMagnitudeCalculation(Dictionary<string, List<(DateTime Time, double Value)>> valueDataCache, List<String> effectedFlowMeters, int avgPeriodInSeconds, DateTime opStDate, DateTime endDate, int historicalFrequencyInSeconds, int systemSeconds, List<InstrumentConnectionEvent> connectionEvents,
-                                                                                                                                           Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, int propSeconds, List<(DateTime Time, double Value)> instantFbs, double impactRef, DateTime opEndDate, bool isConnectionDisconnection, bool isROC, List<RocAnalysisResult> rocs, List<string> supplyInstruments, List<string> deliveryInstruments, DynamicCorrelationResult curObj, List<DetailedOperationsResult> detailedOps)
+                                                                                                                                           Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, int propSeconds, List<(DateTime Time, double Value)> instantFbs, double impactRef, DateTime opEndDate, bool isConnectionDisconnection, bool isROC, List<string> supplyInstruments, List<string> deliveryInstruments, DynamicCorrelationResult curObj, List<DetailedOperationsResult> detailedOps)
         {
             ////int records = avgPeriodInSeconds / historicalFrequencyInSeconds;
             double impactMagnitude = 0.0;
@@ -727,7 +727,9 @@ namespace Services.AnalysisAlgorithms.FB
             {
                 if (isROC)
                 {
-                    return _flowBehaviour.ImpactMagnitudeCalculation(valueDataCache, supplyInstruments.Concat(deliveryInstruments).ToList(), opStDate, propSeconds, opEndDate, supplyInstruments, curObj, detailedOps);
+                    ////return _flowBehaviour.ImpactMagnitudeCalculation(valueDataCache, supplyInstruments.Concat(deliveryInstruments).ToList(), opStDate, propSeconds, opEndDate, supplyInstruments, curObj, detailedOps);
+                    return _flowBehaviour.ImpactMagnitudeCalculation(valueDataCache, curObj.EffectedMeters, opStDate, propSeconds, opEndDate, supplyInstruments, curObj, detailedOps);
+
                 }
                 int records = historicalFrequencyInSeconds / systemSeconds;
                 // Get any instrument data to find timestamps
@@ -785,28 +787,28 @@ namespace Services.AnalysisAlgorithms.FB
                         }
 
                     }
-                    if (isROC)
-                    {
-                        var rocEvent1 = rocs.FirstOrDefault(x => x.Timestamp == opStDate && x.InstrumentName == instrument);
+                    ////if (isROC)
+                    ////{
+                    ////    var rocEvent1 = rocs.FirstOrDefault(x => x.Timestamp == opStDate && x.InstrumentName == instrument);
 
-                        var lastRoc = rocs.Where(r => r.InstrumentName == instrument && r.Timestamp > opStDate && r.Timestamp < opEndDate && r.FlowChangeType != rocEvent1!.FlowChangeType).OrderByDescending(r => r.Timestamp).FirstOrDefault();
-                        if (lastRoc != null)
-                        {
-                            (double impMagn, List<DateTime> preWindowDatesR, List<DateTime> postWindowDatesR, List<double> preWindowListR, List<double> postWindowListR, double preMedianR, double postMedianR) = ROCImpactMagnitude(lastRoc, instrument, instrumentData, opStDate, endDate, opEndDate, records, connectionEvents, propSeconds, instantFbs, impactRef);
-                            if (impMagn > impactMagnitude)
-                            {
-                                impactMagnitude = impMagn;
-                                preWindowDatesRes = preWindowDatesR;
-                                postWindowDatesRes = postWindowDatesR;
-                                preWindowListRes = preWindowListR;
-                                postWindowListRes = postWindowListR;
-                                preMedianRes = preMedianR;
-                                postMedianRes = postMedianR;
-                            }
+                    ////    var lastRoc = rocs.Where(r => r.InstrumentName == instrument && r.Timestamp > opStDate && r.Timestamp < opEndDate && r.FlowChangeType != rocEvent1!.FlowChangeType).OrderByDescending(r => r.Timestamp).FirstOrDefault();
+                    ////    if (lastRoc != null)
+                    ////    {
+                    ////        (double impMagn, List<DateTime> preWindowDatesR, List<DateTime> postWindowDatesR, List<double> preWindowListR, List<double> postWindowListR, double preMedianR, double postMedianR) = ROCImpactMagnitude(lastRoc, instrument, instrumentData, opStDate, endDate, opEndDate, records, connectionEvents, propSeconds, instantFbs, impactRef);
+                    ////        if (impMagn > impactMagnitude)
+                    ////        {
+                    ////            impactMagnitude = impMagn;
+                    ////            preWindowDatesRes = preWindowDatesR;
+                    ////            postWindowDatesRes = postWindowDatesR;
+                    ////            preWindowListRes = preWindowListR;
+                    ////            postWindowListRes = postWindowListR;
+                    ////            preMedianRes = preMedianR;
+                    ////            postMedianRes = postMedianR;
+                    ////        }
 
-                            continue;
-                        }
-                    }
+                    ////        continue;
+                    ////    }
+                    ////}
                     // Pre-allocate arrays for maximum performance
                     List<DateTime> preWindowDates = new List<DateTime>();
                     List<DateTime> postWindowDates = new List<DateTime>();
@@ -884,7 +886,7 @@ namespace Services.AnalysisAlgorithms.FB
 
 
         public (bool, List<OperationalLeakAlarmsResult>, double, List<(DateTime Time, double Value)>) CorrelateOperationalLeaks(List<DynamicCorrelationResult> operationalEvents, string avgPeriod, string hisFreq, List<string> supplyMeters, List<string> deliveryMeters,
-                                              Dictionary<string, List<(DateTime Time, double Value)>> valueDataCache, DataTable legs, int systemFrequency, List<InstrumentConnectionEvent> connectionEvents, bool valvesIsoalted, string csvResultsPath, string vbs, Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, List<RocAnalysisResult> rocs, List<DateTime> ldTimes, List<DetailedOperationsResult> detailedOps)
+                                              Dictionary<string, List<(DateTime Time, double Value)>> valueDataCache, DataTable legs, int systemFrequency, List<InstrumentConnectionEvent> connectionEvents, bool valvesIsoalted, string csvResultsPath, string vbs, Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, List<FlowRocResult> rocs, List<DateTime> ldTimes, List<DetailedOperationsResult> detailedOps)
         {
             try
             {
@@ -893,7 +895,8 @@ namespace Services.AnalysisAlgorithms.FB
 
                 List<DateTime> sortedTimes = ldTimes;
                 var dict = _configuration.GetSection("IRsForVBS").Get<Dictionary<string, int>>();
-                double impactReference = Convert.ToDouble(dict![vbs]);
+                var dynamicIrs= _configuration.GetSection("DynamicImpactReferences").Get<Dictionary<string, double>>();
+                double impactReference;
 
                 int avgPeriodInSeconds = GetSeconds(avgPeriod);
                 int histPeriodInSeconds = GetSeconds(hisFreq);
@@ -908,6 +911,19 @@ namespace Services.AnalysisAlgorithms.FB
                 List<OperationalLeakAlarmsResult> operationLeaksResult = new List<OperationalLeakAlarmsResult>();
                 foreach (var operationalEvent in operationalEvents)
                 {
+                    bool isConnectionDisconnectionEvent = operationalEvent.EventType == "ConnectionDisconnection";
+                    bool isROC = operationalEvent.EventType == "ROCEvent";
+                    if (isROC)
+                    {
+                        var rocEvent = rocs.FirstOrDefault(r => r.EventStartTime == operationalEvent.EventStartTime && r.EventEndTime == operationalEvent.EventEndTime);
+                        impactReference = dynamicIrs![avgPeriod]/100 * rocEvent!.SteadyStateTrueValue;
+                    }
+                    else
+                    {
+                        impactReference = Convert.ToDouble(dict![vbs]);
+                    }
+
+
                     double midOfVbs = MidOfVBS(legs);
                     double lm = Math.Abs(midOfVbs - operationalEvent.MilePost);
                     double propagationDelay = ((lm * 1.609) * 1000) / waveSpeed; ///100.0 is Lm , need to calculate
@@ -952,9 +968,8 @@ namespace Services.AnalysisAlgorithms.FB
                     {
                         impactEndDate = operationalEvent.LeakEndTime.AddSeconds(-histPeriodInSeconds * 3);
                     }
-                    bool isConnectionDisconnectionEvent = operationalEvent.EventType == "ConnectionDisconnection";
-                    bool isROC = operationalEvent.EventType == "ROCEvent";
-                    var (imapctMagnitude, preWindowDatesRes, postWindowDatesRes, preValues, postValues, preMedianRes, postMedianRes) = ImpactMagnitudeCalculation(valueDataCache, operationalEvent.EffectedMeters, avgPeriodInSeconds, eventStartTime, impactEndDate, histPeriodInSeconds, systemFrequency, connectionEvents, instrumentStartUps, instrumentShutDowns, propSeconds, instantFbs, impactReference, eventEndTime, isConnectionDisconnectionEvent, isROC, rocs, supplyMeters,deliveryMeters, operationalEvent, detailedOps);
+                    
+                    var (imapctMagnitude, preWindowDatesRes, postWindowDatesRes, preValues, postValues, preMedianRes, postMedianRes) = ImpactMagnitudeCalculation(valueDataCache, operationalEvent.EffectedMeters, avgPeriodInSeconds, eventStartTime, impactEndDate, histPeriodInSeconds, systemFrequency, connectionEvents, instrumentStartUps, instrumentShutDowns, propSeconds, instantFbs, impactReference, eventEndTime, isConnectionDisconnectionEvent, isROC, supplyMeters,deliveryMeters, operationalEvent, detailedOps);
 
                     double normailize = Math.Min((imapctMagnitude / impactReference), 1.2);
                     normalizeList.Add(normailize);

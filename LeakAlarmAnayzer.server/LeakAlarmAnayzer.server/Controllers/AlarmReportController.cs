@@ -334,7 +334,8 @@ namespace LeakAlarmAnayzer.server.Controllers
             {
                 //// var result = await leakSvc.BuildLeakReportAsync(q);
                 var result = await leakSvc.BuildLeakReportNewAsync(q);
-
+                bool debugModeOn = Convert.ToBoolean(_configuration["DebugMode"]);
+                result.DebugMode= debugModeOn;
                 return Ok(result);
             }
             catch (FileNotFoundException ex)

@@ -1,0 +1,58 @@
+.debug-viewer {
+  width: 100%;
+  min-height: 100vh;
+  background: #f5f5f5;
+  padding: 24px;
+}
+
+.debug-header {
+  margin-bottom: 24px;
+}
+
+.debug-content {
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.debug-content .MuiPaper-root {
+  margin-bottom: 32px;
+  overflow: visible;
+}
+
+.chart-container {
+  height: 500px;
+  width: 100%;
+  position: relative;
+}
+
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.debug-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.debug-table-wrapper .ag-root-wrapper {
+  width: 100% !important;
+}
+
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+}
+
+/* AG Grid theme adjustments */
+.ag-theme-alpine {
+  --ag-header-background-color: #f8f9fa;
+  --ag-header-foreground-color: #212529;
+  --ag-border-color: #dee2e6;
+  --ag-row-hover-color: #f8f9fa;
+  --ag-selected-row-background-color: #e7f3ff;
+}
+

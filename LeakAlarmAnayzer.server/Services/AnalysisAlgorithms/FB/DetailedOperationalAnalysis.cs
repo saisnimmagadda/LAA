@@ -695,13 +695,13 @@ namespace Services.AnalysisAlgorithms.FB
 
             return result;
         }
-        public List<DetailedOperationsResult> DetailedOperations(DataTable operationalTypes, Dictionary<DateTime, int> n_connection, List<InstrumentConnectionEvent> connectionEvents, Dictionary<string,
+        public (List<DetailedOperationsResult>, List<FlowRocResult>) DetailedOperations(DataTable operationalTypes, Dictionary<DateTime, int> n_connection, List<InstrumentConnectionEvent> connectionEvents, Dictionary<string,
                                       List<(DateTime Time, double Value)>> valueDataCache, List<string> supplyMeters, List<string> deliveryMeters, Dictionary<string, double> instrumentMilePosts,
                                       Dictionary<string, List<(DateTime Time, double Average)>> instrumentAverages, List<RocAnalysisResult> rocResult,
                                       List<MeterSwitchoverResult> meterSwitchResult, Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, DateTime secondCycleStartTime, string csvResultsPath, DateTime leakEndTime, List<DateTime> instrumentDates, string vbs)
         {
             List<DetailedOperationsResult> result = new List<DetailedOperationsResult>();
-
+            List<FlowRocResult> flowRocs = new List<FlowRocResult>();
             Dictionary<DateTime, int> n_conn = n_connection.OrderBy(kv => kv.Key).ToDictionary(kv => kv.Key, kv => kv.Value);
 
             ////List<DateTime> instrumentsLocalTimes = n_conn.Select(kv => kv.Key).ToList();
@@ -723,7 +723,7 @@ namespace Services.AnalysisAlgorithms.FB
                     {
                         var obj = StartUpLagDetection(timestamp, connectionEvents, valueDataCache, supplyMeters, deliveryMeters, instrumentMilePosts, instrumentStartUps, leakEndTime);
                         bool hasMatchingEvent = result.Any(r => r.EventEndTime == obj.EventEndTime && r.EventType == obj.EventType);
-                        if (obj != null && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventStartTime >= secondCycleStartTime)
+                        if (obj != null && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventEndTime >= secondCycleStartTime)
                         {
                             obj.Id = id++;
                             result.Add(obj);
@@ -736,7 +736,7 @@ namespace Services.AnalysisAlgorithms.FB
                         var obj = ShutDownDetection(timestamp, connectionEvents, instrumentsLocalTimes, n_conn, valueDataCache, supplyMeters, deliveryMeters, instrumentMilePosts);
 
                         bool hasMatchingEvent = result.Any(r => r.EventEndTime == obj.EventEndTime && r.EventType == obj.EventType);
-                        if (obj != null && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventStartTime >= secondCycleStartTime)
+                        if (obj != null && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventEndTime >= secondCycleStartTime)
                         {
                             obj.Id = id++;
                             result.Add(obj);
@@ -748,7 +748,7 @@ namespace Services.AnalysisAlgorithms.FB
                         bool hasMatchingEvent1 = result.Any(r => (r.EventType == "VBSStartUp" || r.EventType == "VBSShutDown") && obj.EventStartTime >= r.EventStartTime && obj.EventStartTime <= r.EventEndTime);
                         ////bool hasMatchingEvent = result.Any(r => r.EventEndTime == obj.EventEndTime && r.EventType == obj.EventType);
                         bool hasMatchingEvent = false;
-                        if (obj != null && !hasMatchingEvent1 && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventStartTime >= secondCycleStartTime)
+                        if (obj != null && !hasMatchingEvent1 && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventEndTime >= secondCycleStartTime)
                         {
                             obj.Id = id++;
                             result.Add(obj);
@@ -759,7 +759,7 @@ namespace Services.AnalysisAlgorithms.FB
                         var obj = MeterSwitchOver(timestamp, meterSwitchResult, instrumentStartUps, instrumentShutDowns, valueDataCache, supplyMeters, deliveryMeters, instrumentMilePosts, connectionEvents, leakEndTime);
                         bool hasMatchingEvent1 = result.Any(r => (r.EventType == "VBSStartUp" || r.EventType == "VBSShutDown") && obj.EventStartTime >= r.EventStartTime && obj.EventStartTime <= r.EventEndTime);
                         bool hasMatchingEvent = result.Any(r => r.EventEndTime == obj.EventEndTime && r.EventType == obj.EventType);
-                        if (obj != null && !hasMatchingEvent1 && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventStartTime >= secondCycleStartTime)
+                        if (obj != null && !hasMatchingEvent1 && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventEndTime >= secondCycleStartTime)
                         {
                             obj.Id = id++;
                             result.Add(obj);
@@ -768,13 +768,13 @@ namespace Services.AnalysisAlgorithms.FB
                 }
 
                 ////var rocEVents = _flowBehaviour.GetFlowBehaviors(instrumentsLocalTimes, valueDataCache, supplyMeters, deliveryMeters, connectionEvents, vbs);
-                var rocEVents = _flowBehaviours.GetFlowBehaviors( valueDataCache, supplyMeters, deliveryMeters, connectionEvents);
+                (var rocEVents, flowRocs) = _flowBehaviours.GetFlowBehaviors( valueDataCache, supplyMeters, deliveryMeters, connectionEvents, secondCycleStartTime);
                 foreach (var obj in rocEVents)
                 {
                     bool hasMatchingEvent1 = result.Any(r => (r.EventType == "VBSStartUp" || r.EventType == "VBSShutDown") && obj.EventStartTime >= r.EventStartTime && obj.EventStartTime <= r.EventEndTime);
                     if (hasMatchingEvent1) continue;
                     bool hasMatchingEvent = false;
-                    if (obj != null && !hasMatchingEvent1 && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventStartTime >= secondCycleStartTime)
+                    if (obj != null && !hasMatchingEvent1 && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventEndTime >= secondCycleStartTime)
                     {
                         obj.Id = id++;
                         result.Add(obj);
@@ -788,7 +788,7 @@ namespace Services.AnalysisAlgorithms.FB
                     bool hasMatchingEvent1 = result.Any(r => (r.EventType == "VBSStartUp" || r.EventType == "VBSShutDown") && obj.EventStartTime >= r.EventStartTime && obj.EventStartTime <= r.EventEndTime);
                     if (hasMatchingEvent1) continue;
                     bool hasMatchingEvent = result.Any(r => r.EventEndTime == obj.EventEndTime && r.EventType == obj.EventType);
-                    if (obj != null && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventStartTime >= secondCycleStartTime)
+                    if (obj != null && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventEndTime >= secondCycleStartTime)
                     {
                         obj.Id = id++;
                         result.Add(obj);
@@ -806,9 +806,46 @@ namespace Services.AnalysisAlgorithms.FB
             ////    SaveDetailedOperationalResultsToCsv(result, "Detailed Operational Analysis", csvResultsPath);
             ////}
 
-            return result;
+            return (result, flowRocs);
         }
+        public void SaveFlowRocResults(
+    List<FlowRocResult> flows,
+    string name,
+    string csvResultsPath)
+        {
+            try
+            {
+                DataTable dataTable = new DataTable();
 
+                // Add columns
+                dataTable.Columns.Add("InstrumentName", typeof(string));
+                dataTable.Columns.Add("EventStartTime", typeof(DateTime));
+                dataTable.Columns.Add("EventEndTime", typeof(DateTime));
+                dataTable.Columns.Add("SteadyStateTrueValue", typeof(double));
+
+                // Add rows
+                foreach (var f in flows)
+                {
+                    dataTable.Rows.Add(
+                        f.InstrumentName,
+                        f.EventStartTime,
+                        f.EventEndTime,
+                        f.SteadyStateTrueValue
+                    );
+                }
+
+                // Save using your DataTable → CSV writer
+                _commonOperations.SaveDataTableToCsv(
+                    dataTable,
+                    name,
+                    csvResultsPath
+                );
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving Flow ROC CSV: {ex.Message}");
+            }
+        }
         // Add this method to the class
         public void SaveDetailedOperationalResultsToCsv(List<DetailedOperationsResult> results, string fileName, string csvResultsPath)
         {

@@ -738,7 +738,7 @@ namespace Services.AnalysisAlgorithms
             else
             {
                 var ob = operationalLeaks[0];
-                string ress = $"Here Primary Cause is {primaryCause}, The operational activity {ob.EventType} (ID {ob.OperationId}) significantly contributed to the negative Packing Rate, which in turn led to an increase in the positive Volume Balance within this VBS. But here measured pressure not getting transients as calculated pressure.";
+                string ress = $"Here Primary Cause is {primaryCause}, The operational activity {ob.EventType} (ID {ob.OperationId}) significantly contributed to the negative Packing Rate, which in turn led to an increase in the positive Volume Balance within this VBS. But here measured pressure not getting transients as calculated pressure due to pipeline pressure.";
                 ////var transient= transients.FirstOrDefault(t => t.Id == ob.TransientId);
 
 

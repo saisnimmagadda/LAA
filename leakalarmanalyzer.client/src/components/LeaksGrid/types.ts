@@ -23,6 +23,8 @@ export interface PaginationConfig {
 
 export interface AnalysisResponse {
     success: boolean;
+    debugMode?: boolean;
+    DebugMode?: boolean;
     ldLocalTimes: string[];
     ldData: { [key: string]: number[] };
     instrumentsLocalTimes: string[];
@@ -44,6 +46,8 @@ export interface BackendReportResponse {
     ldSystemServers?: string;
     ldSystemInstallationDrive?: string;
     model: string;
+    debugMode?: boolean;
+    DebugMode?: boolean;
     startStamp: string;
     folder: string;
     seriesCount: number;

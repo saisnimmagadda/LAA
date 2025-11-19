@@ -65,6 +65,7 @@ namespace Services
                                                                                                                         MultiDiGraph graph, DateTime secondCycleStartTime, string csvResultsPath, DateTime firstCycleDate, List<DateTime>ldTimes)
         {
             AnalysisResult res = new AnalysisResult();
+            List<string> fileNames= new List<string>();
             res.ResultMessage = "Leak result will be Provided";
             try
             {
@@ -122,28 +123,39 @@ namespace Services
                 devicesStateToggles = _deiveStateToggling.DeviceStateTogglings(deviceStateEvents, instruments, configData.TblSENSOR!, configData.TblLEG!, configData.TblDEVICE!, graph);
                 if (deviceStateEvents.Count > 0)
                 {
+                    fileNames.Add("PumpOrValveStateChangeDetections");
                     SaveDeviceStateEvents(deviceStateEvents, "PumpOrValveStateChangeDetections", csvResultsPath);
                 }
                 if (scraperEvents.Count > 0)
                 {
+                    fileNames.Add("ScraperEvents");
                     SaveScraperEvents(scraperEvents, "ScraperEvents", csvResultsPath);
                 }
                 if (devicesStateToggles.Count > 0)
                 {
+                    fileNames.Add("DeviceStateToggles");
                     SaveDeviceToggles(devicesStateToggles, "DeviceStateToggles", csvResultsPath);
                 }
                 if (pressureTransients.Count > 0)
                 {
+                    fileNames.Add("Pressure Transients");
                     SavePressureTransients(pressureTransients, "Pressure Transients", csvResultsPath);
                 }
                 if (calPressureTransients.Count > 0)
                 {
+                    fileNames.Add("Calculated Pressure Transients");
                     SavePressureTransients(calPressureTransients, "Calculated Pressure Transients", csvResultsPath);
                 }
 
+                
+
                 (List<DetailedOperationsResult> detailedVBOperations, Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, List<string> notGoodFlowMeters) = _operatingTypes.GetOperationsTypes(vbsInfo, analyzeRequest, configData, graph, secondCycleStartTime, csvResultsPath, _valueDataCache, _qualityDataCache);
                 var operationCorrelations = _operationsCorrelation.GetOperationsCorrelations(detailedVBOperations, deviceStateEvents, scraperEvents, devicesStateToggles, analyzeRequest.LeakStartTime, analyzeRequest.LeakEndTime, analyzeRequest.LeakMilePost);
+                
+                
                 (bool isOperationalLeak, List<OperationalLeakAlarmsResult> operationalLeaks, double causalityPressures) = _prDynamicCorrelations.GetDynamicCorrelations(operationCorrelations, pressureTransients, analyzeRequest.AvgPeriod, configData.HistoricalFrequency, _valueDataCache, configData.TblLEG!, configData.ModelFrequency, csvResultsPath, configData.TblSENSOR!, graph, analyzeRequest.LeakStartTime, analyzeRequest.LeakEndTime, ldTimes);
+                
+                
                 (bool isOperationalLeakCalP, List<OperationalLeakAlarmsResult> operationalLeaksCalP, double causalityCalPressures) = _prDynamicCorrelations.GetDynamicCorrelations(operationCorrelations, calPressureTransients, analyzeRequest.AvgPeriod, configData.HistoricalFrequency, _valueDataCache, configData.TblLEG!, configData.ModelFrequency, csvResultsPath, configData.TblSENSOR!, graph, analyzeRequest.LeakStartTime, analyzeRequest.LeakEndTime, ldTimes);
 
                 if (causalityPressures >= 0.3)
@@ -163,10 +175,10 @@ namespace Services
                     res.AffectedInstrumentsTbale = affInstruments;
                     res.LeakResultsTable = lkResultTable;
                 }
-                else
+                else if(causalityCalPressures>causalityPressures) 
                 {
                     DataTable operationsCausality = _dynamicCorrelation.OperationLeaksTable(operationalLeaksCalP);
-                    (string resultMessage, List<string> effInstruments, List<string> effQualities) = _commonOperations.ResultMessageCalcPR(operationalLeaks, operationCorrelations, calPressureTransients, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, isOperationalLeak, instrumentStartUps, instrumentShutDowns, deviceStateEvents, scraperEvents, devicesStateToggles, "PackingRate");
+                    (string resultMessage, List<string> effInstruments, List<string> effQualities) = _commonOperations.ResultMessageCalcPR(operationalLeaksCalP, operationCorrelations, calPressureTransients, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, isOperationalLeak, instrumentStartUps, instrumentShutDowns, deviceStateEvents, scraperEvents, devicesStateToggles, "PackingRate");
                     SaveDataTableToCsv(operationsCausality, "operationsCausality", resultMessage, csvResultsPath);
                     DataTable first3Rows = operationsCausality.AsEnumerable().Take(3).CopyToDataTable();
 
@@ -179,6 +191,7 @@ namespace Services
                     res.AffectedInstrumentsTbale = affInstruments;
                     res.LeakResultsTable = lkResultTable;
                 }
+                fileNames.Add("operationsCausality");
 
             }
             catch (Exception ex)
@@ -403,5 +416,56 @@ namespace Services
                 Console.WriteLine($"Error saving pressure transients CSV: {ex.Message}");
             }
         }
+
+        private void SaveOperationsCorrelationResults(
+    List<OperationsCorrelationResults> data,
+    string name,
+    string csvResultsPath)
+        {
+            try
+            {
+                DataTable dataTable = new DataTable();
+
+                // Add columns
+                dataTable.Columns.Add("EventId", typeof(int));
+                dataTable.Columns.Add("EventType", typeof(string));
+                dataTable.Columns.Add("EventStartTime", typeof(DateTime));
+                dataTable.Columns.Add("EventEndTime", typeof(DateTime));
+                dataTable.Columns.Add("MilePost", typeof(double));
+                dataTable.Columns.Add("LeakStartTime", typeof(DateTime));
+                dataTable.Columns.Add("LeakEndTime", typeof(DateTime));
+                dataTable.Columns.Add("LeakMilePost", typeof(double));
+                dataTable.Columns.Add("EffectedFlows", typeof(string)); // CSV-safe string
+
+                // Add rows
+                foreach (var x in data)
+                {
+                    dataTable.Rows.Add(
+                        x.EventId,
+                        x.EventType,
+                        x.EventStartTime,
+                        x.EventEndTime,
+                        x.MilePost,
+                        x.LeakStartTime,
+                        x.LeakEndTime,
+                        x.LeakMilePost,
+                        x.EffectedFlows   // string already safe
+                    );
+                }
+
+                // Save using your common CSV writer
+                _commonOperations.SaveDataTableToCsv(
+                    dataTable,
+                    name,
+                    csvResultsPath
+                );
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error saving operations correlation CSV: {ex.Message}");
+            }
+        }
+
+
     }
 }

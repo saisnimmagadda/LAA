@@ -217,10 +217,10 @@ namespace Services.AnalysisAlgorithms.FB
             return windowData;
         }
 
-        public List<DetailedOperationsResult> GetFlowBehaviors(Dictionary<string, List<(DateTime Time, double Value)>> valueDataCache, List<string> supplyMeters, List<string> deliveryMeters, List<InstrumentConnectionEvent> connectionEvents)
+        public (List<DetailedOperationsResult>, List<FlowRocResult>) GetFlowBehaviors(Dictionary<string, List<(DateTime Time, double Value)>> valueDataCache, List<string> supplyMeters, List<string> deliveryMeters, List<InstrumentConnectionEvent> connectionEvents, DateTime secondCycleStartTime)
         {
             List<DetailedOperationsResult> result = new List<DetailedOperationsResult>();
-
+            List<FlowRocResult> flowRocs= new List<FlowRocResult>();
 
             try
             {
@@ -268,16 +268,24 @@ namespace Services.AnalysisAlgorithms.FB
                             i = rocStartIndex + 1;
                             continue;
                         }
+                        
+                        if(dataPoints[rocEndIndex].Time > secondCycleStartTime)
+                        {
+                            DetailedOperationsResult resObj = new DetailedOperationsResult();
+                            resObj.EventType = "ROCEvent";
+                            resObj.EventStartTime = dataPoints[rocStartIndex].Time;
+                            resObj.EventEndTime = dataPoints[rocEndIndex].Time;
+                            resObj.EffectedSupplyMeters = new List<string>() { instrument };
+                            result.Add(resObj);
 
-
-                        DetailedOperationsResult resObj = new DetailedOperationsResult();
-                        resObj.EventType = "ROCEvent";
-                        resObj.EventStartTime = dataPoints[rocStartIndex].Time;
-                        resObj.EventEndTime = dataPoints[rocEndIndex].Time;
-                        resObj.EffectedSupplyMeters = new List<string>() { instrument };
-                        result.Add(resObj);
-
-
+                            FlowRocResult flowObj = new FlowRocResult();
+                            flowObj.InstrumentName = instrument;
+                            flowObj.EventStartTime = dataPoints[rocStartIndex].Time;
+                            flowObj.EventEndTime = dataPoints[rocEndIndex].Time;
+                            flowObj.SteadyStateTrueValue = currentThreshold.SteadyStateTrueValue;
+                            flowRocs.Add(flowObj);
+                        }
+                        
 
                         // Calculate dynamic threshold after transient
                         if (rocEndIndex + 24 < dataPoints.Count)
@@ -344,15 +352,23 @@ namespace Services.AnalysisAlgorithms.FB
                         }
 
 
-                        DetailedOperationsResult resObj = new DetailedOperationsResult();
-                        resObj.EventType = "ROCEvent";
-                        resObj.EventStartTime = dataPoints[rocStartIndex].Time;
-                        resObj.EventEndTime = dataPoints[rocEndIndex].Time;
-                        resObj.EffectedDeliveryMeters = new List<string>() { instrument };
-                        result.Add(resObj);
+                        if (dataPoints[rocEndIndex].Time > secondCycleStartTime)
+                        {
+                            DetailedOperationsResult resObj = new DetailedOperationsResult();
+                            resObj.EventType = "ROCEvent";
+                            resObj.EventStartTime = dataPoints[rocStartIndex].Time;
+                            resObj.EventEndTime = dataPoints[rocEndIndex].Time;
+                            resObj.EffectedSupplyMeters = new List<string>() { instrument };
+                            result.Add(resObj);
 
-
-
+                            FlowRocResult flowObj = new FlowRocResult();
+                            flowObj.InstrumentName = instrument;
+                            flowObj.EventStartTime = dataPoints[rocStartIndex].Time;
+                            flowObj.EventEndTime = dataPoints[rocEndIndex].Time;
+                            flowObj.SteadyStateTrueValue = currentThreshold.SteadyStateTrueValue;
+                            flowRocs.Add(flowObj);
+                        }
+                        
                         // Calculate dynamic threshold after transient
                         if (rocEndIndex + 24 < dataPoints.Count)
                         {
@@ -381,7 +397,7 @@ namespace Services.AnalysisAlgorithms.FB
                 Console.WriteLine(ex);
             }
 
-            return result;
+            return (result, flowRocs);
         }
 
 
