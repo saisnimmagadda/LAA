@@ -145,7 +145,7 @@ namespace Services.AnalysisAlgorithms.PR
 
                         if (shouldEnd && currentStart.HasValue)
                         {
-                            if (endTime >= secondCycleStartTime)
+                            if (currentStart.Value >= secondCycleStartTime)
                             {
                                 GetTransientsResult obj = new GetTransientsResult()
                                 {
@@ -193,7 +193,7 @@ namespace Services.AnalysisAlgorithms.PR
                 }
 
                 // ---------- Handle open transient at end of data ----------
-                if (inTransient && currentStart.HasValue)
+                if (inTransient && currentStart.HasValue && currentStart.Value >= secondCycleStartTime)
                 {
                     // No proper end detected; close it at the last timestamp
                     var lastTime = data[^1].Time;

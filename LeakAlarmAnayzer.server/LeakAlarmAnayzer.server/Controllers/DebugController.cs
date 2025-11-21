@@ -27,7 +27,7 @@ namespace LeakAlarmAnayzer.server.Controllers
             {
                 AnalyzeRequest analyzeRequest = _dataLoadingService.GetRequestData(request);
 
-                List<string> fileNames = new List<string>() { "Instrument StartUps", "Instrument ShutDowns", "Formatted Operations Result", "OverLap Parameters Result_FB_OperationId 1","MagnitudeCalculations_FB_OperationId 1", "OverLap Parameters Result_FB_OperationId 2", "MagnitudeCalculations_FB_OperationId 2", "operationsCausality" };
+                List<string> fileNames = new List<string>() { "Primary Cause Result", "Instrument StartUps", "Instrument ShutDowns", "FlowRocs", "Formatted Operations Result", "OverLap Parameters Result_FB_OperationId 1","MagnitudeCalculations_FB_OperationId 1", "OverLap Parameters Result_FB_OperationId 2", "MagnitudeCalculations_FB_OperationId 2", "operationsCausality" };
 
                 string safeDate = analyzeRequest.LeakStartTime.ToString("yyyy-MM-dd_HH-mm-ss");
                 string csvResultsPath = analyzeRequest.Model + "_" + analyzeRequest.Vbs + "_" + analyzeRequest.AvgPeriod + "_" + safeDate;

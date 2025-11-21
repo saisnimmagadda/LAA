@@ -145,7 +145,7 @@ namespace Data.Repositories
             {
                 var paramName = headers[col].Trim();
                //// if (paramName.Length == 0) continue; // skip unnamed parameter columns
-                if(paramName=="LocalTime") continue;
+                if(paramName.Contains("LocalTime")) continue;
                 if (paramName.Contains("Quality")) continue;
                 if (areLdParams && paramName.Contains("Value")) continue;
                 if (areInstruments && !paramName.Contains("Value")) continue;
@@ -215,7 +215,7 @@ namespace Data.Repositories
             {
                 var paramName = headers[col].Trim();
                 //// if (paramName.Length == 0) continue; // skip unnamed parameter columns
-                if (paramName == "LocalTime") continue;
+                if (paramName.Contains("LocalTime")) continue;
                 if (!paramName.Contains("Quality")) continue;
                 var parts= paramName.Split('^');
                 if(!instrumentNames.Contains(parts[0])) continue;

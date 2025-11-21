@@ -21,6 +21,7 @@ import {
     selectSearchQuery as selectSearchQueryState,
     setSearchQuery as setSearchQueryAction,
     selectAnalysisInProgress,
+    fetchTrends,
 } from '../../../store/slices/leakAlarmsSlice.ts';
 import { exportToExcel, exportToCSV } from '../gridutils/export';
 import TableToolbar from '../gridcomponents/TableToolbar';
@@ -513,6 +514,37 @@ const LeaksGrid: React.FC<LeaksGridProps> = memo(({
         }
     }, [dispatch, hookData, navigate]);
 
+    // const handleTrends = useCallback(async (
+    //     Id: number,
+    //     model: string,
+    //     vbs: string,
+    //     vbsAvgPeriod: string,
+    //     leakLeg: string,
+    //     leakSize: string,
+    //     leakDistance: string,
+    //     StartTime: Date,
+    //     EndTime: Date
+    // ) => {
+     
+    //     try {
+    //         navigate('/trends', { 
+    //             state: { 
+    //                 q: { Id, model, vbs, vbsAvgPeriod, leakLeg, leakSize, leakDistance,StartTime, EndTime }
+    //             } 
+    //         });
+    //     } catch (error) {
+    //     }
+    // }, [navigate]);
+     function isoLocalUnspecified(d?: Date | string | number | null) {
+        if (d == null) return null;
+        const x = new Date(d);
+        if (isNaN(x.getTime())) return null;
+        const pad2 = (n: number) => String(n).padStart(2, '0');
+        return `${x.getFullYear()}-${pad2(x.getMonth()+1)}-${pad2(x.getDate())}` +
+               `T${pad2(x.getHours())}:${pad2(x.getMinutes())}:${pad2(x.getSeconds())}`;
+      }
+
+      
     const handleTrends = useCallback(async (
         Id: number,
         model: string,
@@ -524,16 +556,77 @@ const LeaksGrid: React.FC<LeaksGridProps> = memo(({
         StartTime: Date,
         EndTime: Date
     ) => {
-     
         try {
-            navigate('/trends', { 
-                state: { 
-                    q: { Id, model, vbs, vbsAvgPeriod, leakLeg, leakSize, leakDistance,StartTime, EndTime }
-                } 
+            // Prepare the query payload for the API call
+            const queryPayload = {
+                id: Id,
+                model,
+                vbs,
+                vbsAvgPeriod,
+                leakSize,
+                leakLeg,
+                leakDistance,
+                StartTime,
+                EndTime
+            };
+         ////  await dispatch(fetchTrends(queryPayload));
+            const payloadData = {
+                Id,
+                model,
+                vbs,
+                vbsAvgPeriod,
+                leakLeg,
+                leakSize,
+                leakDistance,
+                StartTime: isoLocalUnspecified(StartTime),
+                EndTime: isoLocalUnspecified(EndTime),
+                applicationType: 'LAA',
+            };
+            const trendsUrl = 'http://localhost:5173/';
+            const urlWithParams = new URL(trendsUrl);
+            
+            // Add payload data as URL parameters
+            Object.entries(payloadData).forEach(([key, value]) => {
+                urlWithParams.searchParams.append(key, String(value));
             });
+
+            // Open in new tab/window
+            window.open(urlWithParams.toString(), '_blank');
+            
         } catch (error) {
+            console.error('❌ Error fetching trends data:', error);
+            // Fallback: navigate without API data if the call fails
+            const startTimeISO = StartTime instanceof Date 
+                ? StartTime.toISOString() 
+                : new Date(StartTime).toISOString();
+            
+            const endTimeISO = EndTime instanceof Date 
+                ? EndTime.toISOString() 
+                : new Date(EndTime).toISOString();
+
+            const fallbackPayload = {
+                Id,
+                model,
+                vbs,
+                vbsAvgPeriod,
+                leakLeg,
+                leakSize,
+                leakDistance,
+                StartTime: startTimeISO,
+                EndTime: endTimeISO,
+                applicationType: 'LAA',
+            };
+
+            const trendsUrl = 'http://localhost:5173/';
+            const urlWithParams = new URL(trendsUrl);
+            
+            Object.entries(fallbackPayload).forEach(([key, value]) => {
+                urlWithParams.searchParams.append(key, String(value));
+            });
+
+            window.open(urlWithParams.toString(), '_blank');
         }
-    }, [navigate]);
+    }, [dispatch]);
 
     useEffect(() => {
         // initial fetch; ongoing polling handled by middleware

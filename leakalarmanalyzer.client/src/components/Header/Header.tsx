@@ -23,9 +23,9 @@ const Header: React.FC = () => {
     return stateTitle || toTitleFromPath(location.pathname);
   }, [location.pathname, location.state]);
 
-  useEffect(() => {
-    document.title = `${title} • Midstream AI`;
-  }, [title]);
+  // useEffect(() => {
+  //   document.title = `${title} • Midstream AI`;
+  // }, [title]);
 
   return (
     <div className="app-header" role="banner">

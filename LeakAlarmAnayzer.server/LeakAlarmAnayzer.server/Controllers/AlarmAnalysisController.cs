@@ -54,6 +54,10 @@ namespace LeakAlarmAnayzer.server.Controllers
                 var configData = await _dataLoadingService.LoadDataTables(analyzeRequest.Model);
                 ConfigurationData structuredConfigData = _dataLoadingService.StructuredConfigData(configData, analyzeRequest.Vbs, analyzeRequest.AvgPeriod);
 
+
+                string safeDate = analyzeRequest.LeakStartTime.ToString("yyyy-MM-dd_HH-mm-ss");
+                string csvResultsPath = analyzeRequest.Model + "_" + analyzeRequest.Vbs + "_" + analyzeRequest.AvgPeriod + "_" + safeDate;
+
                 ////(List<string> trendCsvFiles, DateTime secondCycleStartDate) = await _ldTrendsBatchFileManager.CreateTrendsBatchFile(configData, analyzeRequest.Model, analyzeRequest.LeakStartTime, analyzeRequest.LeakEndTime.AddMinutes(1).ToString(), analyzeRequest.Vbs, analyzeRequest.AvgPeriod, structuredConfigData.HistoricalFrequency, structuredConfigData.Persistence, "Both");
                 (List<string> trendCsvFiles, List<string>batFiles,DateTime secondCycleStartDate) = await _batFileCreator.CreateTrendsBatchFile(configData, analyzeRequest.Model, analyzeRequest.LeakStartTime, analyzeRequest.LeakEndTime.AddMinutes(1).ToString(), analyzeRequest.Vbs, analyzeRequest.AvgPeriod, structuredConfigData.HistoricalFrequency, structuredConfigData.Persistence, "Both");
 
@@ -70,15 +74,15 @@ namespace LeakAlarmAnayzer.server.Controllers
 
                 var vbsInfo = _dataLoadingService.GetVBSInfo(networkX, structuredConfigData, analyzeRequest.Vbs);
 
-                (string primaryCause, List<DateTime>ldTimes )= _primaryCauseAnalysisService.AnalyzeBasicParameters(csvFileName, secondCycleStartDate, analyzeRequest.LeakStartTime);
+                (string primaryCause, List<DateTime>ldTimes )= _primaryCauseAnalysisService.AnalyzeBasicParameters(csvFileName, secondCycleStartDate, analyzeRequest.LeakStartTime, csvResultsPath);
                 DateTime firstCycleDate = analyzeRequest.LeakStartTime.AddSeconds(-(_commonOperations.GetSeconds(analyzeRequest.AvgPeriod)));
                 firstCycleDate = firstCycleDate.AddSeconds(-(_commonOperations.GetSeconds(structuredConfigData.HistoricalFrequency) * structuredConfigData.Persistence));
-                string safeDate = analyzeRequest.LeakStartTime.ToString("yyyy-MM-dd_HH-mm-ss");
-                string csvResultsPath = analyzeRequest.Model + "_" + analyzeRequest.Vbs + "_" + analyzeRequest.AvgPeriod + "_" + safeDate;
+                
 
                 string leakResultt = "Due to low FB and PR, it seems like there is no leak";
                 AnalysisResult res = new AnalysisResult();
                 res.ResultMessage = leakResultt;
+                secondCycleStartDate = secondCycleStartDate.AddMinutes(-2);
 
                 if (primaryCause == "FlowBalance")
                 {

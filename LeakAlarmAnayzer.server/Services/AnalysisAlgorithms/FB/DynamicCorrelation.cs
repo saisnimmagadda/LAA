@@ -936,13 +936,13 @@ namespace Services.AnalysisAlgorithms.FB
                     DateTime dailatedStartTime = eventStartTime.AddSeconds(-propSeconds);
                     DateTime daulatedEndTime = eventEndTime.AddSeconds(propSeconds + vbmamt);
 
-                    var nextOperation = operationalEvents.Where(op => op.EventStartTime > eventStartTime && daulatedEndTime > op.EventStartTime && !op.EffectedMeters.Except(operationalEvent.EffectedMeters).Any() && !operationalEvent.EffectedMeters.Except(op.EffectedMeters).Any()).OrderBy(op => op.EventStartTime).FirstOrDefault();
-                    if (nextOperation != null)
-                    {
-                        daulatedEndTime = nextOperation.EventStartTime.AddSeconds(-systemFrequency);
-                    }
+                    ////var nextOperation = operationalEvents.Where(op => op.EventStartTime > eventStartTime && daulatedEndTime > op.EventStartTime && !op.EffectedMeters.Except(operationalEvent.EffectedMeters).Any() && !operationalEvent.EffectedMeters.Except(op.EffectedMeters).Any()).OrderBy(op => op.EventStartTime).FirstOrDefault();
+                    ////if (nextOperation != null)
+                    ////{
+                    ////    daulatedEndTime = nextOperation.EventStartTime.AddSeconds(-systemFrequency);
+                    ////}
 
-                    DateTime averageStart = operationalEvent.LeakStartTime.AddSeconds(-avgPeriodInSeconds * 1.5);
+                    DateTime averageStart = operationalEvent.LeakStartTime.AddSeconds(-avgPeriodInSeconds * 2);   ////1.5
                     List<(DateTime Time, int mask)> operationMasks = Masking(sortedTimes, dailatedStartTime, daulatedEndTime, averageStart, operationalEvent.LeakEndTime);
 
 

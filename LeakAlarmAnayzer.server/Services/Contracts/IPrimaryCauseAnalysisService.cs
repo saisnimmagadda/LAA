@@ -8,7 +8,7 @@ namespace Services.Contracts
 {
     public interface IPrimaryCauseAnalysisService
     {
-        public (string, List<DateTime>) AnalyzeBasicParameters(string csvFile, DateTime startDate, DateTime endTime);
+        public (string, List<DateTime>) AnalyzeBasicParameters(string csvFile, DateTime startDate, DateTime endTime, string csvResultPath);
 
     }
 }

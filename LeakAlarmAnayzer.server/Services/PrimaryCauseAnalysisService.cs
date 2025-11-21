@@ -1,8 +1,10 @@
 ﻿using Data.Repositories.Contracts;
 using Microsoft.Extensions.Configuration;
+using Services.AnalysisAlgorithms;
 using Services.Contracts;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -13,14 +15,16 @@ namespace Services
     {
         private readonly IInputDataRepository _inputDataRepository;
         private readonly IConfiguration _configuration;
-        public PrimaryCauseAnalysisService(IInputDataRepository inputDataRepository, IConfiguration configuration)
+        private readonly CommonOperations _commonOperations;
+        public PrimaryCauseAnalysisService(IInputDataRepository inputDataRepository, IConfiguration configuration, CommonOperations commonOperations)
         {
             _inputDataRepository = inputDataRepository;
             _configuration = configuration;
+            _commonOperations = commonOperations;
         }
 
 
-        public (string, List<DateTime> )AnalyzeBasicParameters(string csvFile, DateTime startDate, DateTime endTime)
+        public (string, List<DateTime> )AnalyzeBasicParameters(string csvFile, DateTime startDate, DateTime endTime, string csvResultsPath)
         {
             string result = string.Empty;
             List<DateTime>  sortedTimes= new List<DateTime>();
@@ -69,6 +73,8 @@ namespace Services
                     result = "PackingRate";
                 else
                     result = "No Leak";
+
+                PrimaryCauseResult(VBChange, FBPercentage, PRPercentage, FBChange, PRChange, averageThreshold, result, csvResultsPath);
             }
             catch (Exception ex)
             {
@@ -76,6 +82,32 @@ namespace Services
             }
 
             return (result, sortedTimes);
+        }
+
+        public void PrimaryCauseResult(double vbChange, double fbPerc, double prPerc, double fbChange, double prChange, double percentageThreshold, string primaryCause, string csvResultsPath)
+        {
+            DataTable dataTable = new DataTable();
+            dataTable.Columns.Add("VBChange", typeof(double));
+            dataTable.Columns.Add("FBContribution(%)", typeof(double));
+            dataTable.Columns.Add("PRContribution(%)", typeof(double));
+            dataTable.Columns.Add("PercentageThreshold", typeof(double));
+
+            dataTable.Columns.Add("FBSign", typeof(string)) ;
+            dataTable.Columns.Add("PRSign", typeof(string));
+            dataTable.Columns.Add("PrimaryCause", typeof(string));
+
+            string fbSign = (fbChange > 0) ? "Positive" : "Negative";
+            string prSign = (prChange > 0) ? "Positive" : "Negative";
+
+            dataTable.Rows.Add(vbChange, fbPerc, prPerc, percentageThreshold, fbSign, prSign, primaryCause);
+
+            // Save using the repository method
+            _commonOperations.SaveDataTableToCsv(
+                dataTable,
+                "Primary Cause Result",
+                csvResultsPath
+
+            );
         }
         private static double GetAverage(Dictionary<string, List<(DateTime Time, double Value)>> data,string key, DateTime startDate,DateTime endTime,out double alarmAvg)
         {

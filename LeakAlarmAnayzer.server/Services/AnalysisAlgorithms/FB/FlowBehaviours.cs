@@ -269,7 +269,7 @@ namespace Services.AnalysisAlgorithms.FB
                             continue;
                         }
                         
-                        if(dataPoints[rocEndIndex].Time > secondCycleStartTime)
+                        if(dataPoints[rocStartIndex].Time > secondCycleStartTime)
                         {
                             DetailedOperationsResult resObj = new DetailedOperationsResult();
                             resObj.EventType = "ROCEvent";
@@ -352,13 +352,13 @@ namespace Services.AnalysisAlgorithms.FB
                         }
 
 
-                        if (dataPoints[rocEndIndex].Time > secondCycleStartTime)
+                        if (dataPoints[rocStartIndex].Time > secondCycleStartTime)
                         {
                             DetailedOperationsResult resObj = new DetailedOperationsResult();
                             resObj.EventType = "ROCEvent";
                             resObj.EventStartTime = dataPoints[rocStartIndex].Time;
                             resObj.EventEndTime = dataPoints[rocEndIndex].Time;
-                            resObj.EffectedSupplyMeters = new List<string>() { instrument };
+                            resObj.EffectedDeliveryMeters = new List<string>() { instrument };
                             result.Add(resObj);
 
                             FlowRocResult flowObj = new FlowRocResult();

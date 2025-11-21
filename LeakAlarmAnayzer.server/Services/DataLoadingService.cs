@@ -2,6 +2,7 @@
 using Domain.Entities;
 using InstrumentsRetriever;
 using Microsoft.Extensions.Configuration;
+using Services.AnalysisAlgorithms;
 using Services.Contracts;
 using Services.Manage;
 using System;
@@ -320,6 +321,7 @@ namespace Services
             var finalRows = new List<List<string>>();
             string folderName = Path.GetDirectoryName(csvFilePaths[0])!;
             string outputFilePath = Path.Combine(folderName, "FinalData.csv");
+            int localTime = 1;
             foreach (var filePath in csvFilePaths)
             {
                 var lines = File.ReadAllLines(filePath);
@@ -332,7 +334,7 @@ namespace Services
                     string header = headers[c];
                     if (string.IsNullOrWhiteSpace(header))
                     {
-                        headers[c] = "LocalTime";
+                        headers[c] = $"LocalTime_{localTime++}";
                     }
                     else
                     {
@@ -391,6 +393,14 @@ namespace Services
                 writer.WriteLine(string.Join(",", row));
             }
 
+
+            // IMPORTANT: close the file manually
+            writer.Flush();
+            writer.Close();     // <-- this releases the file handle
+            writer.Dispose();   // <-- optional but recommended
+            string parquetFilePath = Path.Combine(folderName, "FinalData.parquet");
+            CsvToParquet parqObj = new CsvToParquet();
+            parqObj.CsvToParquetAsync(outputFilePath, parquetFilePath);
             return outputFilePath;
         }
     }

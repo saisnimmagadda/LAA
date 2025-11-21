@@ -723,7 +723,7 @@ namespace Services.AnalysisAlgorithms.FB
                     {
                         var obj = StartUpLagDetection(timestamp, connectionEvents, valueDataCache, supplyMeters, deliveryMeters, instrumentMilePosts, instrumentStartUps, leakEndTime);
                         bool hasMatchingEvent = result.Any(r => r.EventEndTime == obj.EventEndTime && r.EventType == obj.EventType);
-                        if (obj != null && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventEndTime >= secondCycleStartTime)
+                        if (obj != null && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventStartTime >= secondCycleStartTime)
                         {
                             obj.Id = id++;
                             result.Add(obj);
@@ -736,7 +736,7 @@ namespace Services.AnalysisAlgorithms.FB
                         var obj = ShutDownDetection(timestamp, connectionEvents, instrumentsLocalTimes, n_conn, valueDataCache, supplyMeters, deliveryMeters, instrumentMilePosts);
 
                         bool hasMatchingEvent = result.Any(r => r.EventEndTime == obj.EventEndTime && r.EventType == obj.EventType);
-                        if (obj != null && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventEndTime >= secondCycleStartTime)
+                        if (obj != null && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventStartTime >= secondCycleStartTime)
                         {
                             obj.Id = id++;
                             result.Add(obj);
@@ -748,7 +748,7 @@ namespace Services.AnalysisAlgorithms.FB
                         bool hasMatchingEvent1 = result.Any(r => (r.EventType == "VBSStartUp" || r.EventType == "VBSShutDown") && obj.EventStartTime >= r.EventStartTime && obj.EventStartTime <= r.EventEndTime);
                         ////bool hasMatchingEvent = result.Any(r => r.EventEndTime == obj.EventEndTime && r.EventType == obj.EventType);
                         bool hasMatchingEvent = false;
-                        if (obj != null && !hasMatchingEvent1 && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventEndTime >= secondCycleStartTime)
+                        if (obj != null && !hasMatchingEvent1 && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventStartTime >= secondCycleStartTime)
                         {
                             obj.Id = id++;
                             result.Add(obj);
@@ -759,7 +759,7 @@ namespace Services.AnalysisAlgorithms.FB
                         var obj = MeterSwitchOver(timestamp, meterSwitchResult, instrumentStartUps, instrumentShutDowns, valueDataCache, supplyMeters, deliveryMeters, instrumentMilePosts, connectionEvents, leakEndTime);
                         bool hasMatchingEvent1 = result.Any(r => (r.EventType == "VBSStartUp" || r.EventType == "VBSShutDown") && obj.EventStartTime >= r.EventStartTime && obj.EventStartTime <= r.EventEndTime);
                         bool hasMatchingEvent = result.Any(r => r.EventEndTime == obj.EventEndTime && r.EventType == obj.EventType);
-                        if (obj != null && !hasMatchingEvent1 && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventEndTime >= secondCycleStartTime)
+                        if (obj != null && !hasMatchingEvent1 && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventStartTime >= secondCycleStartTime)
                         {
                             obj.Id = id++;
                             result.Add(obj);
@@ -774,7 +774,7 @@ namespace Services.AnalysisAlgorithms.FB
                     bool hasMatchingEvent1 = result.Any(r => (r.EventType == "VBSStartUp" || r.EventType == "VBSShutDown") && obj.EventStartTime >= r.EventStartTime && obj.EventStartTime <= r.EventEndTime);
                     if (hasMatchingEvent1) continue;
                     bool hasMatchingEvent = false;
-                    if (obj != null && !hasMatchingEvent1 && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventEndTime >= secondCycleStartTime)
+                    if (obj != null && !hasMatchingEvent1 && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventStartTime >= secondCycleStartTime)
                     {
                         obj.Id = id++;
                         result.Add(obj);
@@ -788,7 +788,7 @@ namespace Services.AnalysisAlgorithms.FB
                     bool hasMatchingEvent1 = result.Any(r => (r.EventType == "VBSStartUp" || r.EventType == "VBSShutDown") && obj.EventStartTime >= r.EventStartTime && obj.EventStartTime <= r.EventEndTime);
                     if (hasMatchingEvent1) continue;
                     bool hasMatchingEvent = result.Any(r => r.EventEndTime == obj.EventEndTime && r.EventType == obj.EventType);
-                    if (obj != null && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventEndTime >= secondCycleStartTime)
+                    if (obj != null && !hasMatchingEvent && obj.EventEndTime > obj.EventStartTime && obj.EventStartTime >= secondCycleStartTime)
                     {
                         obj.Id = id++;
                         result.Add(obj);
