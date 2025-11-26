@@ -31,12 +31,11 @@ namespace Services.AnalysisAlgorithms.FB
         {
             return _qualityDataCache.TryGetValue(instrument, out var data) ? data : new List<(DateTime Time, int Quality)>();
         }
-        public List<string> GetQualities(string instrumentName, Dictionary<string, List<(DateTime Time, int Quality)>> _qualityDataCache)
+        public List<string> GetQualities(string instrumentName, Dictionary<string, List<(DateTime Time, int Quality)>> _qualityDataCache, List<NotGoodQualityInfo> notGoodInfo, DateTime secondDateTime)
         {
             Dictionary<string, string> _modelQualities = _configuration.GetSection("ModelQualities").GetChildren().ToDictionary(x => x.Key, x => x.Value)!;
 
             var qualityCodes = new HashSet<string>();
-            List<NotGoodQualityInfo> notGoodQualityInstruments = new List<NotGoodQualityInfo>();
 
             try
             {
@@ -67,6 +66,18 @@ namespace Services.AnalysisAlgorithms.FB
                     {
                         DateTime startTime = qualityData[startIndex].Time;
                         DateTime endTime = qualityData[i - 1].Time;
+                        if(endTime>= secondDateTime)
+                        {
+                            NotGoodQualityInfo obj = new NotGoodQualityInfo()
+                            {
+                                InstrumentName = instrumentName,
+                                Quality = "Not Good",
+                                StartTime = startTime,
+                                EndTime = endTime,
+                            };
+                            notGoodInfo.Add(obj);
+                        }
+                        
                         startIndex = -1;
                     }
                 }
@@ -111,7 +122,7 @@ namespace Services.AnalysisAlgorithms.FB
         }
 
         public QualityAndValueAnalysisResult GetQualityAndValueAnalysis(List<string> flowInstruments, List<string> valves, DataTable sensors, List<InstrumentConnectionEvent> connectionEvents,
-    Dictionary<string, List<(DateTime Time, double Value)>> _valueDataCache, Dictionary<string, List<(DateTime Time, int Quality)>> _qualityDataCache, string csvResultsPath)
+    Dictionary<string, List<(DateTime Time, double Value)>> _valueDataCache, Dictionary<string, List<(DateTime Time, int Quality)>> _qualityDataCache, string csvResultsPath, DateTime secondDateTime)
         {
             // Use thread-safe collections for parallel processing
             var instrumentsQualities = new System.Collections.Concurrent.ConcurrentDictionary<string, List<string>>();
@@ -126,13 +137,13 @@ namespace Services.AnalysisAlgorithms.FB
             var instrumentaverages = new System.Collections.Concurrent.ConcurrentDictionary<string, List<(DateTime Time, double Average)>>();
 
             QualityAndValueAnalysisResult res = new QualityAndValueAnalysisResult();
-
+            List<NotGoodQualityInfo> notGoodInfo= new List<NotGoodQualityInfo>();
             // Process instruments in parallel
             Parallel.ForEach(flowInstruments, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, instrument =>
             {
                 try
                 {
-                    var qualities = GetQualities(instrument, _qualityDataCache);
+                    var qualities = GetQualities(instrument, _qualityDataCache, notGoodInfo, secondDateTime);
                     instrumentsQualities[instrument] = qualities;
 
                     var valueData = GetValueData(instrument, _valueDataCache);
@@ -162,7 +173,7 @@ namespace Services.AnalysisAlgorithms.FB
             {
                 try
                 {
-                    var qualities = GetQualities(instrument, _qualityDataCache);
+                    var qualities = GetQualities(instrument, _qualityDataCache, notGoodInfo, secondDateTime);
                     instrumentsQualities[instrument] = qualities;
 
                     var valueData = GetValueData(instrument, _valueDataCache);
@@ -180,6 +191,13 @@ namespace Services.AnalysisAlgorithms.FB
                 }
             });
 
+            NotGoodQualityInfo notGoodObj= new NotGoodQualityInfo();
+            notGoodObj.InstrumentName = "DummyInstrument";
+            notGoodObj.Quality = "Not Good";
+            notGoodObj.StartTime = DateTime.Now;
+            notGoodObj.EndTime= DateTime.Now;
+            notGoodInfo.Add(notGoodObj);
+
             res.InstrumentsQualities = new Dictionary<string, List<string>>(instrumentsQualities);
             res.GoodBadPersistences = new Dictionary<string, List<string>>(goodBadPersistences);
             res.FrozenInstruments = new Dictionary<string, DataTable>(frozenInstruments);
@@ -190,7 +208,7 @@ namespace Services.AnalysisAlgorithms.FB
             res.NotGoodValves = notGoodValves.ToList();
             res.NotGoodFlowMeters = notGoodFlowMeters.ToList();
             res.Instrumentaverages = new Dictionary<string, List<(DateTime Time, double Average)>>(instrumentaverages);
-
+            res.NotGoodQualityInfos = notGoodInfo;
             if (res.RocResults.Count > 0) _roc.SaveRocResultsToCsv(res.RocResults, "ROC Result", csvResultsPath);
 
             return res;

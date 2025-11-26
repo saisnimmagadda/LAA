@@ -1,5 +1,6 @@
 ﻿using Domain.DTOs;
 using Domain.Entities;
+using Domain.ReportsResult;
 using InstrumentsRetriever;
 using Microsoft.Extensions.Configuration;
 using Services.AnalysisAlgorithms;
@@ -8,6 +9,7 @@ using Services.Manage;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
@@ -403,5 +405,73 @@ namespace Services
             parqObj.CsvToParquetAsync(outputFilePath, parquetFilePath);
             return outputFilePath;
         }
+
+
+        public List<SeriesDto> LoadSupplyDeliverySeriesFromCsv(string filePath)
+        {
+            var seriesList = new List<SeriesDto>();
+
+            // Create two SeriesDto (one for each column)
+            var supplySeries = new SeriesDto
+            {
+                InstrumentedName = "SupplySum",
+                Name = "SupplySum"
+            };
+
+            var deliverySeries = new SeriesDto
+            {
+                InstrumentedName = "DeliverySum",
+                Name = "DeliverySum"
+            };
+
+            // Read lines (skip header)
+            var lines = File.ReadAllLines(filePath);
+
+            if (lines.Length <= 1)
+                return seriesList;   // no data
+
+            for (int i = 1; i < lines.Length; i++)
+            {
+                var line = lines[i].Trim();
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
+
+                var parts = line.Split(',');
+
+                if (parts.Length < 3)
+                    continue;
+
+                // Parse columns
+                if (!DateTime.TryParse(parts[0], CultureInfo.InvariantCulture, out DateTime timestamp))
+                    continue;
+
+                if (!double.TryParse(parts[1], out double supply))
+                    supply = double.NaN;
+
+                if (!double.TryParse(parts[2], out double delivery))
+                    delivery = double.NaN;
+
+                // Add points
+                supplySeries.Points.Add(new ChartPointDto
+                {
+                    Time = timestamp,
+                    Value = supply
+                });
+
+                deliverySeries.Points.Add(new ChartPointDto
+                {
+                    Time = timestamp,
+                    Value = delivery
+                });
+            }
+
+            // Add both series to the result
+            seriesList.Add(supplySeries);
+            seriesList.Add(deliverySeries);
+
+            return seriesList;
+        }
+
+
     }
 }

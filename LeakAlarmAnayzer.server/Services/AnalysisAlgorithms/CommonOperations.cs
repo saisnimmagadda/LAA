@@ -937,7 +937,8 @@ namespace Services.AnalysisAlgorithms
                 CausalityTable = res.CausalityTable,
                 EffectedInstrumentsTable = res.AffectedInstrumentsTbale,
                 LeakResultTable = res.LeakResultsTable,
-                OperationalTrends= res.OperationalTrends
+                OperationalTrends= res.OperationalTrends,
+                NotGoodQualityInfos= res.NotGoodQualityInfos
             };
             string json = JsonConvert.SerializeObject(resultData, Formatting.Indented);
             System.IO.File.WriteAllText(resultDataFile, json);

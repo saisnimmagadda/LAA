@@ -1,6 +1,7 @@
 ﻿
 using Data.Repositories.Contracts;
 using Domain.AnalysisEntities;
+using Domain.AnalysisEntities.FB;
 using Domain.ReportsResult;
 using Domain.ReportsResult.ResultDTO;
 using InstrumentsRetriever;
@@ -72,13 +73,15 @@ namespace LeakAlarmAnalyzer.server.Interfaces.Implementations
             string leakResult = root.TryGetProperty("LeakResult", out var lr) ? (lr.GetString() ?? "") : "";
             string leakInfo = root.TryGetProperty("LeakInfo", out var li) ? (li.GetString() ?? "") : "";
             var leakInfoTable = ParseLeakInfoToTable(leakInfo);
-            var causalityRows = ParseCausalityTable(root);
+            ////var causalityRows = ParseCausalityTable(root);
+            var causalityRows = new List<CausalityRowDto>();
+
             var effectedInstrumentRows = ParseAffectedInstrumentsDetailsTable(root);
             var leakResultRows = ParseLeakResultTable(root);
             var operationalTrends = ParseOperationsTrends(root);
             var effectedInstruments = ReadStringArray(root, "EffectedInstruments");
             var effectedQualities = ReadStringArray(root, "EffectedQualities");
-
+            var qualityInfo = ParseNotGoodQualityInfo(root);
             string csvFile = Path.Combine(resultFolder, "FinalData.csv");
 
             ///LDParams
@@ -89,6 +92,8 @@ namespace LeakAlarmAnalyzer.server.Interfaces.Implementations
 
             (var ldpSeriesDtos, var externalSeries, var pressureSeries, var otherSeries, var effectedQualitySeries) = GetTrendsData(paramsData, effectedInstrumentsData, effectedQualitiesData, externalFlowInstruments, pressureInstruments, leakDetectionParameters);
 
+            var supplyDeliveryFile = Path.Combine(laaResultsFolder, csvResultsPath, "SupplyDeliverySums.csv");
+            var supplyDeliverySeries = _dataLoadingService.LoadSupplyDeliverySeriesFromCsv(supplyDeliveryFile);
             // ---- Build & return ----
             return new LeakReportResult
             {
@@ -100,11 +105,13 @@ namespace LeakAlarmAnalyzer.server.Interfaces.Implementations
                 EffectedInstrumentTable = effectedInstrumentRows,
                 LeakResultTable = leakResultRows,
                 OperationalTrends= operationalTrends,
+                NotGoodQualityInfos= qualityInfo,
                 LdpSeries = ldpSeriesDtos,
                 ExternalSeries = externalSeries,          // uses ^Value.csv
                 PressureSeries = pressureSeries,          // uses ^Value.csv
                 OtherSeries = otherSeries,             // uses ^Value.csv
                 EffectedQualitySeries = effectedQualitySeries, // uses ^Quality.csv
+                SupplyDeliverySeries= supplyDeliverySeries,
                 LeakDetectionParameters = leakDetectionParameters // Formatted as "PARAMETER_NAME:VALUE&INDEX"
             };
         }
@@ -725,6 +732,49 @@ namespace LeakAlarmAnalyzer.server.Interfaces.Implementations
                              ? end
                              : null,
                     InstrumentsInvolved = instruments
+                });
+            }
+
+            return rows;
+        }
+
+        public static List<NotGoodQualityInfo> ParseNotGoodQualityInfo(JsonElement root)
+        {
+            var rows = new List<NotGoodQualityInfo>();
+            if (!root.TryGetProperty("NotGoodQualityInfos", out var arr) || arr.ValueKind != JsonValueKind.Array)
+                return rows;
+
+            foreach (var it in arr.EnumerateArray())
+            {
+                var instruments = new List<string>();
+                if (it.TryGetProperty("InstrumentsInvolved", out var instArray) && instArray.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var inst in instArray.EnumerateArray())
+                    {
+                        var name = inst.GetString();
+                        if (!string.IsNullOrWhiteSpace(name))
+                            instruments.Add(name);
+                    }
+                }
+
+                rows.Add(new NotGoodQualityInfo
+                {
+                    InstrumentName = GetString(it, "InstrumentName"),
+                    Quality= GetString(it,"Quality"),
+                    StartTime = DateTime.TryParse(
+                                   GetString(it, "StartTime"),
+                                   CultureInfo.CurrentCulture,
+                                   DateTimeStyles.None,
+                                   out var start)
+                               ? start
+                               : null,
+                    EndTime = DateTime.TryParse(
+                                 GetString(it, "EndTime"),
+                                 CultureInfo.CurrentCulture,
+                                 DateTimeStyles.None,
+                                 out var end)
+                             ? end
+                             : null,
                 });
             }
 

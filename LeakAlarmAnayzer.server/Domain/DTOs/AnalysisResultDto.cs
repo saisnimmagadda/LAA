@@ -1,4 +1,5 @@
 ﻿using Domain.AnalysisEntities;
+using Domain.AnalysisEntities.FB;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -18,5 +19,6 @@ namespace Domain.DTOs
         public List<AffectedInstrumentsDetailsTable> EffectedInstrumentsTable { get; set; } = new List<AffectedInstrumentsDetailsTable>();
         public List<LeakResultTable> LeakResultTable { get; set; } = new List<LeakResultTable>();
         public List<OperationsTrends> OperationalTrends { get; set; } = new();
+        public List<NotGoodQualityInfo> NotGoodQualityInfos { get; set; } = new();
     }
 }

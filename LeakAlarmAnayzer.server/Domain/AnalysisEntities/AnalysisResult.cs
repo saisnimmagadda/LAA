@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Domain.AnalysisEntities.FB;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -17,5 +18,7 @@ namespace Domain.AnalysisEntities
         public List<LeakResultTable> LeakResultsTable { get; set; } = new();
         
         public List<OperationsTrends> OperationalTrends {  get; set; } = new();
+
+        public List<NotGoodQualityInfo> NotGoodQualityInfos { get; set; } = new();
     }
 }

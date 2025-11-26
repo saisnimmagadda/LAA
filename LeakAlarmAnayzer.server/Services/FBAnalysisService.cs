@@ -75,7 +75,7 @@ namespace Services
                 var instrumentMilePosts = _milePosts.GetMilePosts(startUpres.InstrumentPaths, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, configData.TblLEG!, graph);
                 _commonOperations.SaveStartupsandShutDownsToCsv(startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, csvResultsPath);
                 /////  (Dictionary<DateTime, int> n_conn, Dictionary<DateTime, int> n_discon) = _startUpShutDown.NConnectedOrDisconnected(startUpres.ConnectionEvents, instrumentsLocalTimes);
-                var qualityRes = _qualityAndValueAnalysis.GetQualityAndValueAnalysis(vbsInfo.ExternalFlowInstruments, vbsInfo.Valves, configData.TblSENSOR!, startUpres.ConnectionEvents, _valueDataCache, _qualityDataCache, csvResultsPath);
+                var qualityRes = _qualityAndValueAnalysis.GetQualityAndValueAnalysis(vbsInfo.ExternalFlowInstruments, vbsInfo.Valves, configData.TblSENSOR!, startUpres.ConnectionEvents, _valueDataCache, _qualityDataCache, csvResultsPath, secondCycleStartTime);
                 (List<DateTime> vbsStartUps, List<DateTime> vbsShutDowns) = _vbsStartShut.GetVBSStartUpsAndShutDowns(startUpres.N_connected);
                 var meterSwitchDetails = _meterSwitchOverAnalysis.DetectMeterSwitchovers(startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, startUpres.InstrumentPaths, csvResultsPath);
 
@@ -136,6 +136,7 @@ namespace Services
                 res.AffectedInstrumentsTbale = affInstruments;
                 res.LeakResultsTable= lkResultTable;
                 res.OperationalTrends = sortedTrends;
+                res.NotGoodQualityInfos = qualityRes.NotGoodQualityInfos;
 
                 //////Directory.CreateDirectory(folderPath);  // ensures folder exists
                 //////File.WriteAllLines(filePath, items);

@@ -19,6 +19,7 @@ namespace Domain.AnalysisEntities.FB
         public List<string> NotGoodValves { get; set; } = new();
         public List<string> NotGoodFlowMeters { get; set; } = new();
         public Dictionary<string, List<(DateTime Time, double Average)>> Instrumentaverages { get; set; } = new();
-
+        public List<NotGoodQualityInfo> NotGoodQualityInfos { get; set;} = new();
+    
     }
 }

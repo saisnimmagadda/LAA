@@ -130,6 +130,14 @@ export interface BackendReportResponse {
             value: number;
         }>;
     }>;
+    supplyDeliverySeries?: Array<{
+        instrumentedName: string;
+        name: string;
+        points: Array<{
+            time: string;
+            value: number;
+        }>;
+    }>;
     pressureSeries?: Array<{
         instrumentedName: string;
         name: string;
@@ -159,6 +167,8 @@ export interface BackendReportResponse {
     }>;
     operationalTrends?: OperationalTrend[];
     OperationalTrends?: OperationalTrend[];
+    notGoodQualityInfos?: NotGoodQualityInfo[];
+    NotGoodQualityInfos?: NotGoodQualityInfo[];
 } 
 
 export interface OperationalTrend {
@@ -170,4 +180,15 @@ export interface OperationalTrend {
     endTime?: string | Date;
     InstrumentsInvolved?: string[];
     instrumentsInvolved?: string[];
+}
+
+export interface NotGoodQualityInfo {
+    InstrumentName?: string;
+    instrumentName?: string;
+    Quality?: string;
+    quality?: string;
+    StartTime?: string | Date;
+    startTime?: string | Date;
+    EndTime?: string | Date;
+    endTime?: string | Date;
 }

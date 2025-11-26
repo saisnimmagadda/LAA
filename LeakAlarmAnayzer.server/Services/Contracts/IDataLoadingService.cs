@@ -1,5 +1,6 @@
 ﻿using Domain.DTOs;
 using Domain.Entities;
+using Domain.ReportsResult;
 using InstrumentsRetriever;
 using System;
 using System.Collections.Generic;
@@ -21,6 +22,7 @@ namespace Services.Contracts
         public string MergeCsvFiles(List<string> csvFilePaths);
 
 
+        public List<SeriesDto> LoadSupplyDeliverySeriesFromCsv(string filePath);
 
     }
 }

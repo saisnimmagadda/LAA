@@ -68,14 +68,26 @@ const OPERATION_LEVELS: Record<string, number> = {
   'VBSShutDown': 5,
 };
 
-const OPERATION_COLORS: Record<string, string> = {
-  'Steady': '#808080',
-  'ROCEvent': '#1f77b4',
-  'ConnectionDisconnection': '#ff7f0e',
-  'MeterSwitchOver': '#2ca02c',
-  'VBSStartUp': '#d62728',
-  'VBSShutDown': '#9467bd',
-};
+// Available colors for operations (excluding gray which is used for vertical lines and steady state)
+const AVAILABLE_OPERATION_COLORS = [
+  '#1f77b4', // blue
+  '#ff7f0e', // orange
+  '#2ca02c', // green
+  '#d62728', // red
+  '#9467bd', // purple
+  '#8c564b', // brown
+  '#e377c2', // pink
+  '#7f7f7f', // dark gray (not the same as vertical line gray #808080)
+  '#bcbd22', // olive
+  '#17becf', // cyan
+  '#aec7e8', // light blue
+  '#ffbb78', // light orange
+  '#98df8a', // light green
+  '#ff9896', // light red
+  '#c5b0d5', // light purple
+];
+
+const STEADY_COLOR = '#808080'; // Gray for steady state and vertical lines
 
 function getOperationLevel(operationName: string): number {
   // Normalize operation name to match our levels
@@ -83,9 +95,25 @@ function getOperationLevel(operationName: string): number {
   return OPERATION_LEVELS[normalized] ?? OPERATION_LEVELS['Steady'];
 }
 
-function getOperationColor(operationName: string): string {
-  const normalized = operationName.trim();
-  return OPERATION_COLORS[normalized] ?? OPERATION_COLORS['Steady'];
+// Assign colors dynamically to operation types
+function assignOperationColors(operationTypes: string[]): Map<string, string> {
+  const colorMap = new Map<string, string>();
+  let colorIndex = 0;
+  
+  operationTypes.forEach(type => {
+    const normalized = type.trim();
+    // Steady always gets gray
+    if (normalized === 'Steady' || normalized.toLowerCase() === 'steady') {
+      colorMap.set(normalized, STEADY_COLOR);
+    } else if (!colorMap.has(normalized)) {
+      // Assign next available color (excluding gray)
+      const color = AVAILABLE_OPERATION_COLORS[colorIndex % AVAILABLE_OPERATION_COLORS.length];
+      colorMap.set(normalized, color);
+      colorIndex++;
+    }
+  });
+  
+  return colorMap;
 }
 
 interface TimelinePoint {
@@ -137,7 +165,7 @@ function buildTimelinePoints(operations: ProcessedTrend[]): TimelineData | null 
   sortedOps.forEach(op => {
     const type = op.name.trim();
     const level = getOperationLevel(type);
-    const color = getOperationColor(type);
+    // Color will be assigned dynamically later, not needed here
 
     if (!currentSegment || currentSegment.type !== type || currentSegment.endTime < op.start) {
       // Start a new segment
@@ -148,7 +176,7 @@ function buildTimelinePoints(operations: ProcessedTrend[]): TimelineData | null 
         operations: [op],
         type,
         level,
-        color,
+        color: STEADY_COLOR, // Will be assigned dynamically later
         startTime: op.start,
         endTime: op.end,
       };
@@ -223,7 +251,7 @@ function buildTimelinePoints(operations: ProcessedTrend[]): TimelineData | null 
         new Date(mergedSegments[0].startTime).toISOString()
       ],
       y: [OPERATION_LEVELS['Steady'], OPERATION_LEVELS['Steady']],
-      color: OPERATION_COLORS['Steady'],
+      color: STEADY_COLOR,
     });
   }
 
@@ -241,7 +269,7 @@ function buildTimelinePoints(operations: ProcessedTrend[]): TimelineData | null 
             new Date(nextMerged.startTime).toISOString()
           ],
           y: [OPERATION_LEVELS['Steady'], OPERATION_LEVELS['Steady']],
-          color: OPERATION_COLORS['Steady'], // Always use steady color (gray)
+          color: STEADY_COLOR, // Always use steady color (gray)
         });
       }
     } else {
@@ -252,7 +280,7 @@ function buildTimelinePoints(operations: ProcessedTrend[]): TimelineData | null 
           new Date(chartEnd).toISOString()
         ],
         y: [OPERATION_LEVELS['Steady'], OPERATION_LEVELS['Steady']],
-        color: OPERATION_COLORS['Steady'], // Always use steady color (gray)
+        color: STEADY_COLOR, // Always use steady color (gray)
       });
     }
   }
@@ -390,19 +418,25 @@ function buildOperationTypeChart(operationType: string, operations: ProcessedTre
 }
 
 // Get display name for operation type (handles ROC naming convention)
-function getOperationTypeDisplayName(operationType: string, allOperations: ProcessedTrend[]): string {
-  if (operationType === 'ROCEvent') {
-    const hasROCEvent = allOperations.some(op => op.name.includes('ROCEvent'));
-    if (hasROCEvent) return 'ROC in Flow';
-    
-    const hasPressure = allOperations.some(op => op.name.includes('Pressure Transient/s'));
-    if (hasPressure) return 'ROC in pressure';
-    
-    const hasTemperature = allOperations.some(op => op.name.includes('Temperature Transient/s'));
-    if (hasTemperature) return 'ROC in temperature';
-    
-    return 'ROCEvent';
+function getOperationTypeDisplayName(operationType: string): string {
+  const normalizedType = operationType.trim();
+  
+  // Check if operation type contains "Pressure Transient/s"
+  if (normalizedType.includes('Pressure Transient/s')) {
+    return 'ROC in Pressure';
   }
+  
+  // Check if operation type contains "Temperature Transient/s"
+  if (normalizedType.includes('Temperature Transient/s')) {
+    return 'ROC in Temperature';
+  }
+  
+  // Check if operation type contains "ROCEvent"
+  if (normalizedType.includes('ROCEvent')) {
+    return 'ROC in Flow';
+  }
+  
+  // Return original operation type if no matches
   return operationType;
 }
 
@@ -437,6 +471,10 @@ export function renderOperationalTrendsSection(reportData: BackendReportResponse
   console.log('Operational Trends - Operations count per type:', 
     Array.from(operationsByType.entries()).map(([type, ops]) => `${type}: ${ops.length}`));
 
+  // Assign colors dynamically to each unique operation type
+  const uniqueTypes = Array.from(operationsByType.keys());
+  const operationColorMap = assignOperationColors(uniqueTypes);
+
   // Prepare data for each subplot - one subplot per unique operation type
   const subplotData: Array<{
     type: string;
@@ -453,8 +491,9 @@ export function renderOperationalTrendsSection(reportData: BackendReportResponse
       console.error('Error: Operations of different types grouped together:', type, ops.map(o => o.name));
     }
     
-    const displayName = getOperationTypeDisplayName(type, operations);
-    const color = getOperationColor(type);
+    const displayName = getOperationTypeDisplayName(type);
+    const color = operationColorMap.get(type) || AVAILABLE_OPERATION_COLORS[0]; // Fallback to first color
+    console.log('Operation type:', type, 'assigned color:', color);
     subplotData.push({
       type,
       displayName,
@@ -465,6 +504,24 @@ export function renderOperationalTrendsSection(reportData: BackendReportResponse
 
   const chartId = 'operational_trends_chart';
   const numSubplots = subplotData.length;
+  
+  // Serialize operation colors map for use in template string (convert Map to object)
+  const operationColorsMapObj: Record<string, string> = {};
+  operationColorMap.forEach((color, type) => {
+    operationColorsMapObj[type] = color;
+  });
+  const operationColorsMap = JSON.stringify(operationColorsMapObj);
+  
+  // Ensure all subplot colors are not gray (except for Steady)
+  subplotData.forEach(subplot => {
+    if (subplot.color === STEADY_COLOR && subplot.type !== 'Steady') {
+      // Recalculate color - should not be gray for non-Steady operations
+      const newColor = operationColorMap.get(subplot.type) || AVAILABLE_OPERATION_COLORS[0];
+      subplot.color = newColor;
+      console.log('Fixed gray color for subplot:', subplot.type, 'new color:', subplot.color);
+    }
+  });
+  
   const subplotDataSerialized = JSON.stringify(subplotData);
   const chartStartTime = chartStart;
   const chartEndTime = chartEnd;
@@ -490,6 +547,23 @@ export function renderOperationalTrendsSection(reportData: BackendReportResponse
     #${chartId} .xaxislayer-above .x2tick {
       display: none !important;
     }
+    /* Ensure bottom x-axis is visible */
+    #${chartId} .xaxislayer-above .x${numSubplots}tick {
+      display: block !important;
+    }
+    #${chartId} .xaxislayer-above .x${numSubplots}tick text {
+      display: block !important;
+      visibility: visible !important;
+    }
+    /* Make the operations-trends section height dynamic based on number of subplots */
+    .operations-trends .canvas-wrap {
+      min-height: auto !important;
+      height: auto !important;
+    }
+    #${chartId} {
+      height: auto !important;
+      min-height: auto !important;
+    }
   </style>
   <div class="section operations-trends">
     <h3 class="subheading light">${sanitizeHtml('VBS Operations')}</h3>
@@ -504,6 +578,7 @@ export function renderOperationalTrendsSection(reportData: BackendReportResponse
       const numSubplots = ${numSubplots};
       const chartStartTime = ${chartStartTime};
       const chartEndTime = ${chartEndTime};
+      const operationColors = ${operationColorsMap};
 
       function renderOperationsChart() {
         const target = document.getElementById(chartId);
@@ -522,8 +597,8 @@ export function renderOperationalTrendsSection(reportData: BackendReportResponse
         // First, set up all axes in the layout
         const layout = {
           showlegend: false,
-          height: 135 * numSubplots, // Much smaller height to reduce gap between Active and Idle
-          margin: { t: 5, r: 30, b: 100, l: 120 }, // Minimal margins
+          height: 120 * numSubplots, // Much smaller height to reduce gap between Active and Idle
+          margin: { t: 5, r: 30, b: 60, l: 120 }, // Reduced bottom margin to remove extra space after x-axis
           annotations: [] // Will add annotations for operation type names
         };
         
@@ -645,6 +720,13 @@ export function renderOperationalTrendsSection(reportData: BackendReportResponse
             layout[xaxisLayoutKey].tickvals = [];
             layout[xaxisLayoutKey].ticktext = [];
             layout[xaxisLayoutKey].showline = false;
+            layout[xaxisLayoutKey].visible = false; // Completely hide non-bottom x-axes
+          }
+          
+          // Ensure bottom x-axis is visible
+          if (isBottom) {
+            layout[xaxisLayoutKey].visible = true;
+            layout[xaxisLayoutKey].showline = true;
           }
         });
 
@@ -715,7 +797,22 @@ export function renderOperationalTrendsSection(reportData: BackendReportResponse
             const firstOp = sequence[0];
             // Find the maximum end time among all operations in this sequence (for continuous/overlapping ops)
             const lastOp = sequence.reduce((latest, op) => op.end > latest.end ? op : latest, sequence[0]);
-            const opColor = subplot.color; // Same color for all operations of this type
+            // Get operation color - ensure it's not gray (gray is only for steady state and vertical lines)
+            let opColor = subplot.color;
+            const steadyColor = '#808080';
+            // Double-check: if color is gray and this is not a Steady operation, fix it
+            if (opColor === steadyColor && subplot.type !== 'Steady') {
+              // Use operation colors map to get correct color
+              const normalizedType = subplot.type.trim();
+              if (operationColors[normalizedType] && operationColors[normalizedType] !== steadyColor) {
+                opColor = operationColors[normalizedType];
+                console.log('Fixed gray color for subplot type:', subplot.type, 'new color:', opColor);
+              } else {
+                // Fallback to blue if still not found
+                opColor = '#1f77b4';
+                console.warn('Warning: Operation type', subplot.type, 'not in color map, using blue');
+              }
+            }
             
             // Check if there's a gap before this sequence
             const prevSequence = seqIndex > 0 ? continuousSequences[seqIndex - 1] : null;
@@ -729,12 +826,28 @@ export function renderOperationalTrendsSection(reportData: BackendReportResponse
             
             // Create operation lines for all operations in this sequence
             sequence.forEach((op, opIndex) => {
-              // Operation line (0 to 1 during operation)
+              // Operation line (horizontal at Active level) - uses operation-specific color, NOT gray
+              // Ensure color is not gray (gray is only for vertical lines and steady segments)
+              const steadyColor = '#808080';
+              let finalOpColor = opColor;
+              if (finalOpColor === steadyColor) {
+                // Fallback: get color directly from operation colors map
+                const normalizedOpName = op.name.trim();
+                if (operationColors[normalizedOpName] && operationColors[normalizedOpName] !== steadyColor) {
+                  finalOpColor = operationColors[normalizedOpName];
+                  console.log('Fixed gray color for operation:', op.name, 'new color:', finalOpColor);
+                } else {
+                  // Use first available color as last resort
+                  finalOpColor = '#1f77b4';
+                  console.warn('Warning: Operation', op.name, 'not in color map, using default blue');
+                }
+              }
+              
               const opTrace = {
                 x: [new Date(op.start).toISOString(), new Date(op.end).toISOString()],
                 y: [1, 1],
                 mode: 'lines',
-                line: { shape: 'hv', color: opColor, width: 3 },
+                line: { shape: 'hv', color: finalOpColor, width: 3 }, // Must be operation-specific color, NOT gray
                 hoverinfo: 'skip',
                 showlegend: false,
                 xaxis: xaxisKey,

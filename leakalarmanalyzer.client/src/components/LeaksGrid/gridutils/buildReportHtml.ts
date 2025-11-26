@@ -2,6 +2,7 @@
 import type { LeakIncident } from "../types";
 import type { BackendReportResponse } from "../types";
 import { renderOperationalTrendsSection } from "./renderOperationalTrendsSection.ts";
+import { renderQualityInformationSection } from "./renderQualityInformationSection.ts";
 
 /**
  * Optional: pass a custom section mapping to control which series go in which chart section.
@@ -31,11 +32,12 @@ export function buildReportHtml(
     let ldpLabels: Date[] = [];
     let commonLabels: Date[] = [];
     
-    if (reportData?.ldpSeries || reportData?.externalSeries || reportData?.pressureSeries || reportData?.otherSeries || reportData?.effectedQualitySeries) {
+    if (reportData?.ldpSeries || reportData?.externalSeries || reportData?.supplyDeliverySeries || reportData?.pressureSeries || reportData?.otherSeries || reportData?.effectedQualitySeries) {
       // Use backend series structure
       const allSeries = [
         ...(reportData.ldpSeries || []),
         ...(reportData.externalSeries || []),
+        ...(reportData.supplyDeliverySeries || []),
         ...(reportData.pressureSeries || []),
         ...(reportData.otherSeries || []),
         ...(reportData.effectedQualitySeries || [])
@@ -55,6 +57,7 @@ export function buildReportHtml(
       // Get common labels from non-LDP series (for other charts)
       const nonLdpSeries = [
         ...(reportData.externalSeries || []),
+        ...(reportData.supplyDeliverySeries || []),
         ...(reportData.pressureSeries || []),
         ...(reportData.otherSeries || []),
         ...(reportData.effectedQualitySeries || [])
@@ -88,7 +91,7 @@ export function buildReportHtml(
 
     // Create charts based on backend series structure
     let sections: SectionConfig;
-    if (reportData?.ldpSeries || reportData?.externalSeries || reportData?.pressureSeries || reportData?.otherSeries || reportData?.effectedQualitySeries) {
+    if (reportData?.ldpSeries || reportData?.externalSeries || reportData?.supplyDeliverySeries || reportData?.pressureSeries || reportData?.otherSeries || reportData?.effectedQualitySeries) {
       console.log('📊 Using backend series structure for charts');
       sections = createBackendSeriesCharts(reportData);
       console.log('📈 Created backend series sections:', sections);
@@ -139,7 +142,7 @@ export function buildReportHtml(
         const dataset = makeDatasetForKey(key, pointsData, colorPool[(si * 4 + ki) % colorPool.length], metaMap);
         
         // For backend series structure, we need to align data with the correct timeline
-        if (reportData?.ldpSeries || reportData?.externalSeries || reportData?.pressureSeries || reportData?.otherSeries || reportData?.effectedQualitySeries) {
+        if (reportData?.ldpSeries || reportData?.externalSeries || reportData?.supplyDeliverySeries || reportData?.pressureSeries || reportData?.otherSeries || reportData?.effectedQualitySeries) {
           const seriesMeta = metaMap.get(key);
           if (seriesMeta?.points) {
             // Determine which timeline to use for this chart
@@ -319,7 +322,7 @@ export function buildReportHtml(
   
 /* Operations Table Styles (formerly Effected Instrument Table) */
 .effected-instrument-table{margin-top:32px;border-top:1px dashed var(--border);padding-top:16px}
-.effected-instrument-table h3{font-size:18px;text-align:center;margin:0 0 16px;color:var(--heading)}
+.effected-instrument-table h3{font-size:22px;text-align:center;margin:0 0 16px;color:var(--heading)}
 .effected-instrument-table table{width:100%;border-collapse:collapse;font-size:12px}
 .effected-instrument-table th{background:var(--bg);color:var(--heading);font-weight:600;padding:8px 6px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap}
 .effected-instrument-table td{padding:6px;border-bottom:1px solid var(--border);color:var(--ink);vertical-align:top}
@@ -331,6 +334,15 @@ export function buildReportHtml(
 /* Section Title Styles */
 .section-title{margin-top:32px;padding-top:16px;border-top:1px dashed var(--border)}
 .section-title h2{font-size:22px;text-align:center;margin:0 0 16px;color:var(--heading);font-weight:700}
+
+/* Quality Information Table Styles */
+.quality-information-table{margin-top:32px;border-top:1px dashed var(--border);padding-top:16px}
+.quality-information-table h3{font-size:22px;text-align:center;margin:0 0 16px;color:var(--heading)}
+.quality-information-table table{width:100%;border-collapse:collapse;font-size:12px}
+.quality-information-table th{background:var(--bg);color:var(--heading);font-weight:600;padding:8px 6px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap}
+.quality-information-table td{padding:6px;border-bottom:1px solid var(--border);color:var(--ink);vertical-align:top}
+.quality-information-table tr:nth-child(even){background:var(--bg)}
+.quality-information-table tr:hover{background:rgba(37,99,235,0.05)}
 
 /* Leak Analysis Table Styles (formerly Leak Result Table) */
 .leak-result-table{margin-top:20px;padding-top:0}
@@ -855,6 +867,8 @@ export function buildReportHtml(
     </div>
 
     ${renderOperationalTrendsSection(reportData)}
+
+    ${renderQualityInformationSection(reportData)}
 
     <div class="section-title">
       <h2>Leak Analysis Result</h2>
@@ -1652,6 +1666,15 @@ function createBackendSeriesCharts(reportData: any): SectionConfig {
     sections.push({
       title: `Leak Detection Parameters`,
       keys: ldpKeys
+    });
+  }
+  
+  // Supply & Delivery Series Chart
+  if (reportData?.supplyDeliverySeries && Array.isArray(reportData.supplyDeliverySeries) && reportData.supplyDeliverySeries.length > 0) {
+    const supplyDeliveryKeys = reportData.supplyDeliverySeries.map((s: any) => s.instrumentedName || s.name);
+    sections.push({
+      title: `Supply & Delivery`,
+      keys: supplyDeliveryKeys
     });
   }
   
