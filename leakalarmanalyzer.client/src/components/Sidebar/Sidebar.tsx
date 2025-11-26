@@ -104,15 +104,24 @@ const Sidebar: React.FC<SidebarProps> = ({ open, toggleSidebar, onResize }) => {
       >
         {/* Header Section - Same as data explorer sidebar */}
         <Box className="logo-section">
-          <img
-            src="/menu.png"
-            alt="Menu"
+          <svg
             className="menu-icon"
             onClick={handleToggleSidebar}
-            style={{ cursor: 'pointer' }}
-          />
+            style={{ cursor: 'pointer', width: '36px', height: '36px' }}
+            viewBox="0 0 24 24"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M3 10H21M3 14H21M3 18H21"
+              stroke="#1e2d65"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
           <img
-            src="/Midstream AI _ Logo.svg"
+            src={open ? "/Midstream AI _ Logo.svg" : "/Midstream AI _ Logo Icon.svg"}
             alt="Midstream AI Logo"
             className="logo"
             style={{

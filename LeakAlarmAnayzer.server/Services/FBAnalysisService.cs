@@ -4,6 +4,7 @@ using Domain.AnalysisEntities.FB;
 using Domain.Entities;
 using InstrumentsRetriever;
 using Microsoft.Extensions.Configuration;
+using Parquet.Schema;
 using Services.AnalysisAlgorithms;
 using Services.AnalysisAlgorithms.FB;
 using Services.Contracts;
@@ -101,8 +102,8 @@ namespace Services
 
                 if (!flowMetersIsolatedByValves.Any() && detailedOperations.Count == 0) return res;
 
-
-                var operationalEvents = _dynamicCorrelation.GetFormattedEvents(detailedOperations, flowMetersIsolatedByValves, analyzeRequest.LeakStartTime, analyzeRequest.LeakEndTime, analyzeRequest.LeakMilePost);
+                List<OperationsTrends> opTrends= new List<OperationsTrends>();
+                var operationalEvents = _dynamicCorrelation.GetFormattedEvents(detailedOperations, flowMetersIsolatedByValves, analyzeRequest.LeakStartTime, analyzeRequest.LeakEndTime, analyzeRequest.LeakMilePost, opTrends);
                 if (!operationalEvents.Any()) return res;
                 
                 (bool isOperationalLeak, List<OperationalLeakAlarmsResult> operationalLeaks, _, List<(DateTime Time, double Value)> instantFbs) = _dynamicCorrelation.CorrelateOperationalLeaks(operationalEvents, analyzeRequest.AvgPeriod, configData.HistoricalFrequency, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, _valueDataCache, configData.TblLEG!, configData.ModelFrequency, startUpres.ConnectionEvents, flowMetersIsolatedByValves.Any(), csvResultsPath, analyzeRequest.Vbs, startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, flowRocs, ldTimes, detailedOperations);
@@ -127,14 +128,17 @@ namespace Services
 
                 List<AffectedInstrumentsDetailsTable> affInstruments = _fbReportTables.GetAffectedInstrumentsTable(operationalLeaks, flowMetersIsolatedByValves, detailedOperations, flowMetersIsolatedByValves.Any(), qualityRes.NotGoodFlowMeters, startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, firstCycleDate, instantFbs, analyzeRequest.Vbs, vbsInfo.DeliveryFlowInstruments);
                 var lkResultTable = _fbReportTables.GetLeakResultFB(operationalLeaks, flowMetersIsolatedByValves, detailedOperations, isOperationalLeak, manuallyOrBadlyClosedValves, "FlowBalance", startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, firstCycleDate, analyzeRequest.Vbs, instantFbs, vbsInfo.DeliveryFlowInstruments);
-
+                var sortedTrends= opTrends.OrderBy(r=>r.StartTime).ToList();
                 res.ResultMessage = resultMessage;
                 res.EffectedInstruments = effInstruments;
                 res.EffectedQualities = effQualities;
                 res.CausalityTable = first3Rows;
                 res.AffectedInstrumentsTbale = affInstruments;
                 res.LeakResultsTable= lkResultTable;
+                res.OperationalTrends = sortedTrends;
 
+                //////Directory.CreateDirectory(folderPath);  // ensures folder exists
+                //////File.WriteAllLines(filePath, items);
             }
             catch (Exception e)
             {

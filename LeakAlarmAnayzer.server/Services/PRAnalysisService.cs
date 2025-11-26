@@ -150,7 +150,8 @@ namespace Services
                 
 
                 (List<DetailedOperationsResult> detailedVBOperations, Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, List<string> notGoodFlowMeters) = _operatingTypes.GetOperationsTypes(vbsInfo, analyzeRequest, configData, graph, secondCycleStartTime, csvResultsPath, _valueDataCache, _qualityDataCache);
-                var operationCorrelations = _operationsCorrelation.GetOperationsCorrelations(detailedVBOperations, deviceStateEvents, scraperEvents, devicesStateToggles, analyzeRequest.LeakStartTime, analyzeRequest.LeakEndTime, analyzeRequest.LeakMilePost);
+                List<OperationsTrends> opTrends = new List<OperationsTrends>();
+                var operationCorrelations = _operationsCorrelation.GetOperationsCorrelations(detailedVBOperations, deviceStateEvents, scraperEvents, devicesStateToggles, analyzeRequest.LeakStartTime, analyzeRequest.LeakEndTime, analyzeRequest.LeakMilePost, opTrends);
                 
                 
                 (bool isOperationalLeak, List<OperationalLeakAlarmsResult> operationalLeaks, double causalityPressures) = _prDynamicCorrelations.GetDynamicCorrelations(operationCorrelations, pressureTransients, analyzeRequest.AvgPeriod, configData.HistoricalFrequency, _valueDataCache, configData.TblLEG!, configData.ModelFrequency, csvResultsPath, configData.TblSENSOR!, graph, analyzeRequest.LeakStartTime, analyzeRequest.LeakEndTime, ldTimes);
@@ -168,6 +169,7 @@ namespace Services
                     List<AffectedInstrumentsDetailsTable> affInstruments = _prReportTables.GetAffectedInstrumentsTable(operationalLeaks, detailedVBOperations, pressureTransients, deviceStateEvents, scraperEvents, devicesStateToggles, operationCorrelations, notGoodFlowMeters, instrumentStartUps, instrumentShutDowns, firstCycleDate, vbsInfo.DeliveryFlowInstruments);
                     var lkResultTable = _prReportTables.GetLeakResultPR(operationalLeaks, detailedVBOperations, pressureTransients, deviceStateEvents, scraperEvents, devicesStateToggles, operationCorrelations, instrumentStartUps, instrumentShutDowns, firstCycleDate, "PackingRate");
 
+                    PressureTrends(pressureTransients, opTrends);
                     res.ResultMessage = resultMessage;
                     res.EffectedInstruments = effInstruments;
                     res.EffectedQualities = effQualities;
@@ -184,6 +186,9 @@ namespace Services
 
                     List<AffectedInstrumentsDetailsTable> affInstruments = _prReportTables.GetAffectedInstrumentsTable(operationalLeaks, detailedVBOperations, calPressureTransients, deviceStateEvents, scraperEvents, devicesStateToggles, operationCorrelations, notGoodFlowMeters, instrumentStartUps, instrumentShutDowns, firstCycleDate, vbsInfo.DeliveryFlowInstruments);
                     var lkResultTable = _prReportTables.GetLeakResultCalcPR(operationalLeaks, detailedVBOperations, calPressureTransients, deviceStateEvents, scraperEvents, devicesStateToggles, operationCorrelations, instrumentStartUps, instrumentShutDowns, firstCycleDate, "PackingRate", pressureTransients,configData, vbsInfo.PressureInstruments);
+
+                    PressureTrends(calPressureTransients, opTrends);
+
                     res.ResultMessage = resultMessage;
                     res.EffectedInstruments = effInstruments;
                     res.EffectedQualities = effQualities;
@@ -200,6 +205,22 @@ namespace Services
             }
 
             return res;
+        }
+
+        public void PressureTrends(List<GetTransientsResult> pressures, List<OperationsTrends> operationsTrends)
+        {
+            foreach(var presEvent in pressures)
+            {
+                OperationsTrends op = new OperationsTrends()
+                {
+                    OperationName = "Pressure Transient/s",
+                    StartTime= presEvent.TransientStartTime,
+                    EndTime= presEvent.TransientEndTime,
+                    InstrumentsInvolved=new List<string>() { presEvent.InstrumentName}
+
+                };
+                operationsTrends.Add(op);
+            }
         }
 
         public void SaveDataTableToCsv(DataTable table, string file, string resultMessage, string csvResultsPath)

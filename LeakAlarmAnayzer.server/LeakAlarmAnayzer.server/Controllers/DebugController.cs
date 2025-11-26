@@ -3,6 +3,7 @@ using Domain.Entities;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.VisualBasic.FileIO;
+using Parquet.Schema;
 using Services;
 using Services.Contracts;
 
@@ -26,7 +27,9 @@ namespace LeakAlarmAnayzer.server.Controllers
             try
             {
                 AnalyzeRequest analyzeRequest = _dataLoadingService.GetRequestData(request);
-
+                //////List<string> fileNames = File.ReadAllLines(filePath)
+                //////         .Select(line => line.Trim())
+                //////         .ToList();
                 List<string> fileNames = new List<string>() { "Primary Cause Result", "Instrument StartUps", "Instrument ShutDowns", "FlowRocs", "Formatted Operations Result", "OverLap Parameters Result_FB_OperationId 1","MagnitudeCalculations_FB_OperationId 1", "OverLap Parameters Result_FB_OperationId 2", "MagnitudeCalculations_FB_OperationId 2", "operationsCausality" };
 
                 string safeDate = analyzeRequest.LeakStartTime.ToString("yyyy-MM-dd_HH-mm-ss");
@@ -72,7 +75,7 @@ namespace LeakAlarmAnayzer.server.Controllers
                         }
                     }
 
-                    if (columnData.Values.All(list => list.Count <= 1))
+                    if (columnData.Values.All(list => list.Count < 1))
                         continue; // skip files with <=1 data row
 
                     files.Add(new DebugFileResultDto

@@ -157,4 +157,17 @@ export interface BackendReportResponse {
     leakInfoTable?: Array<{
         [key: string]: string;
     }>;
+    operationalTrends?: OperationalTrend[];
+    OperationalTrends?: OperationalTrend[];
 } 
+
+export interface OperationalTrend {
+    OperationName?: string;
+    operationName?: string;
+    StartTime?: string | Date;
+    startTime?: string | Date;
+    EndTime?: string | Date;
+    endTime?: string | Date;
+    InstrumentsInvolved?: string[];
+    instrumentsInvolved?: string[];
+}

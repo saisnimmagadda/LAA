@@ -385,22 +385,65 @@ const DebugViewer: React.FC = () => {
                     </Alert>
                 ) : (
                     (() => {
-                        // Find the index of the first Overlap file
-                        const firstOverlapIndex = debugData.findIndex((file) => {
+                        // Separate Primary Cause Result files
+                        const primaryCauseFiles = debugData.filter((file) => {
+                            const fileName = file.FileName || file.fileName || '';
+                            return fileName === 'Primary Cause Result';
+                        });
+
+                        // Get files excluding Primary Cause Result
+                        const otherFiles = debugData.filter((file) => {
+                            const fileName = file.FileName || file.fileName || '';
+                            return fileName !== 'Primary Cause Result';
+                        });
+
+                        // Find the index of the first Overlap file in other files
+                        const firstOverlapIndex = otherFiles.findIndex((file) => {
                             const fileName = file.FileName || file.fileName || '';
                             return isOverlapFile(fileName);
                         });
 
-                        // Split files into two sections
+                        // Split other files into two sections
                         const operationsFiles = firstOverlapIndex >= 0 
-                            ? debugData.slice(0, firstOverlapIndex)
-                            : debugData;
+                            ? otherFiles.slice(0, firstOverlapIndex)
+                            : otherFiles;
                         const correlationFiles = firstOverlapIndex >= 0
-                            ? debugData.slice(firstOverlapIndex)
+                            ? otherFiles.slice(firstOverlapIndex)
                             : [];
 
                         return (
                             <>
+                                {/* Primary Cause Section */}
+                                {primaryCauseFiles.length > 0 && (
+                                    <Box className="debug-section" sx={{ mb: 4 }}>
+                                        <Typography 
+                                            variant="h4" 
+                                            component="h2" 
+                                            sx={{ 
+                                                mb: 3, 
+                                                fontWeight: 700,
+                                                color: '#2c3e50',
+                                                borderBottom: '3px solid #27ae60',
+                                                pb: 1,
+                                                textAlign: 'center'
+                                            }}
+                                        >
+                                            Primary Cause Section
+                                        </Typography>
+                                        {primaryCauseFiles.map((file, index) => {
+                                            const fileName = file.FileName || file.fileName || `File ${index + 1}`;
+                                            return (
+                                                <Paper key={`primary-${index}`} elevation={2} sx={{ p: 3, mb: 3 }}>
+                                                    <Typography variant="h5" component="h3" sx={{ mb: 3, fontWeight: 600 }}>
+                                                        {fileName}
+                                                    </Typography>
+                                                    {renderFileContent(file, fileName)}
+                                                </Paper>
+                                            );
+                                        })}
+                                    </Box>
+                                )}
+
                                 {/* Operations Section */}
                                 {operationsFiles.length > 0 && (
                                     <Box className="debug-section" sx={{ mb: 4 }}>

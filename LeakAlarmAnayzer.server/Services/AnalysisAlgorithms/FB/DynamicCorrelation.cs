@@ -1,4 +1,5 @@
-﻿using Domain.AnalysisEntities.FB;
+﻿using Domain.AnalysisEntities;
+using Domain.AnalysisEntities.FB;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
@@ -28,12 +29,15 @@ namespace Services.AnalysisAlgorithms.FB
             _flowBehaviour = flowBehaviour;
         }
 
-        public List<DynamicCorrelationResult> GetFormattedEvents(List<DetailedOperationsResult> detailedOperations, List<FlowMetersIsolationResult> flowMetersIsolationresult, DateTime leakStartTime, DateTime leakEndTime, double leakMilePost)
+        public List<DynamicCorrelationResult> GetFormattedEvents(List<DetailedOperationsResult> detailedOperations, List<FlowMetersIsolationResult> flowMetersIsolationresult, DateTime leakStartTime, DateTime leakEndTime, double leakMilePost, List<OperationsTrends> opTrends)
         {
             ////Dictionary<string,int> eventIds = _configuration.GetSection("EventIds").Get<Dictionary<string, int>>()!;
             List<DynamicCorrelationResult> res = new List<DynamicCorrelationResult>();
+            /////   List<OperationsTrends> opTrends = new List<OperationsTrends>();
+            int i = 0;
             foreach (var obj in detailedOperations)
             {
+                i++;
                 string eventType = obj.EventType;
                 //// int eventId= eventIds[eventType];
                 List<string> effectedMeters = new List<string>();
@@ -51,6 +55,26 @@ namespace Services.AnalysisAlgorithms.FB
                     LeakMilePost = leakMilePost,
                     EffectedMeters = effectedMeters
                 };
+                if (i == 2)
+                {
+                    OperationsTrends op1 = new OperationsTrends()
+                    {
+                        OperationName = "VBStartUp",
+                        StartTime = obj.EventStartTime.AddMinutes(2),
+                        EndTime = obj.EventEndTime.AddMinutes(-2),
+                        InstrumentsInvolved = effectedMeters,
+                    };
+                    opTrends.Add(op1);
+                }
+
+                OperationsTrends op= new OperationsTrends()
+                {
+                    OperationName= eventType,
+                    StartTime= obj.EventStartTime,
+                    EndTime= obj.EventEndTime,
+                    InstrumentsInvolved= effectedMeters,
+                };
+                opTrends.Add(op);
                 res.Add(operationResult);
             }
 
@@ -74,8 +98,21 @@ namespace Services.AnalysisAlgorithms.FB
                     LeakMilePost = leakMilePost,
                     EffectedMeters = effectedMeters
                 };
+
+                OperationsTrends op = new OperationsTrends()
+                {
+                    OperationName = eventType,
+                    StartTime = obj.StartTime,
+                    EndTime = obj.EndTime,
+                    InstrumentsInvolved = effectedMeters,
+                };
+                op.InstrumentsInvolved.Add(obj.ValveName);
+                opTrends.Add(op);
+
                 res.Add(operationResult);
             }
+
+           
 
             return res;
         }

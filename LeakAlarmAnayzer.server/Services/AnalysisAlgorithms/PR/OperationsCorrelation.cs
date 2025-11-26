@@ -1,4 +1,5 @@
-﻿using Domain.AnalysisEntities.FB;
+﻿using Domain.AnalysisEntities;
+using Domain.AnalysisEntities.FB;
 using Domain.AnalysisEntities.PR;
 using System;
 using System.Collections.Generic;
@@ -12,9 +13,10 @@ namespace Services.AnalysisAlgorithms.PR
     {
         public OperationsCorrelation() { }
 
-        public List<OperationsCorrelationResults> GetOperationsCorrelations(List<DetailedOperationsResult> detailedOperations, List<PumpOrValveStateDetectionResult> deviceStateDetections, List<ScraperDetectionResult> scraperDetections, List<DeviceStateToggleResult> deviceStateToggles, DateTime leakStartTime, DateTime leakEndTime, double leakMilePost)
+        public List<OperationsCorrelationResults> GetOperationsCorrelations(List<DetailedOperationsResult> detailedOperations, List<PumpOrValveStateDetectionResult> deviceStateDetections, List<ScraperDetectionResult> scraperDetections, List<DeviceStateToggleResult> deviceStateToggles, DateTime leakStartTime, DateTime leakEndTime, double leakMilePost, List<OperationsTrends> opTrends)
         {
             List<OperationsCorrelationResults> res = new List<OperationsCorrelationResults>();
+            /////List<OperationsTrends> opTrends = new List<OperationsTrends>();
             try
             {
                 int id = 0;
@@ -34,6 +36,16 @@ namespace Services.AnalysisAlgorithms.PR
                     obj.EffectedFlows = effFlows;
                     res.Add(obj);
                     id = id < opEvent.Id ? opEvent.Id : id;
+
+                    OperationsTrends op = new OperationsTrends()
+                    {
+                        OperationName= opEvent.EventType,
+                        StartTime= opEvent.EventStartTime,
+                        EndTime= opEvent.EventEndTime,
+                        InstrumentsInvolved= opEvent.EffectedDeliveryMeters
+                    };
+                    op.InstrumentsInvolved.AddRange(opEvent.EffectedSupplyMeters);
+                    opTrends.Add(op);
                 }
                 id++;
                 foreach (var deviceEvent in deviceStateDetections)
@@ -67,6 +79,15 @@ namespace Services.AnalysisAlgorithms.PR
                         obj.LeakMilePost = leakMilePost;
                         res.Add(obj);
                         id = id + 1;
+
+                        OperationsTrends op = new OperationsTrends()
+                        {
+                            OperationName = obj.EventType,
+                            StartTime = startTime,
+                            EndTime = endTime,
+                            InstrumentsInvolved = new List<string>() { deviceEvent.InstrumentName }
+                        };
+                        opTrends.Add(op);
                     }
                 }
 
@@ -102,6 +123,15 @@ namespace Services.AnalysisAlgorithms.PR
                         obj.LeakMilePost = leakMilePost;
                         res.Add(obj);
                         id = id + 1;
+
+                        OperationsTrends op = new OperationsTrends()
+                        {
+                            OperationName = obj.EventType,
+                            StartTime = startTime,
+                            EndTime = endTime,
+                            InstrumentsInvolved = new List<string>() { scraperEvent.InstrumentName }
+                        };
+                        opTrends.Add(op);
                     }
                 }
                 foreach (var toggleEvent in deviceStateToggles)
@@ -134,6 +164,15 @@ namespace Services.AnalysisAlgorithms.PR
                         obj.LeakMilePost = leakMilePost;
                         res.Add(obj);
                         id = id + 1;
+
+                        OperationsTrends op = new OperationsTrends()
+                        {
+                            OperationName = obj.EventType,
+                            StartTime = startTime,
+                            EndTime = endTime,
+                            InstrumentsInvolved = new List<string>() { toggleEvent.InstrumentName }
+                        };
+                        opTrends.Add(op);
                     }
                 }
 

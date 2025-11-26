@@ -36,6 +36,7 @@ namespace Services.AnalysisAlgorithms.FB
             Dictionary<string, string> _modelQualities = _configuration.GetSection("ModelQualities").GetChildren().ToDictionary(x => x.Key, x => x.Value)!;
 
             var qualityCodes = new HashSet<string>();
+            List<NotGoodQualityInfo> notGoodQualityInstruments = new List<NotGoodQualityInfo>();
 
             try
             {
@@ -45,6 +46,7 @@ namespace Services.AnalysisAlgorithms.FB
                 if (qualityData.Count == 0)
                     return new List<string>();
 
+                int startIndex = -1;
                 // Process quality data from cache
                 for (int i = qualityData.Count - 1; i >= 0; i--)
                 {
@@ -56,6 +58,16 @@ namespace Services.AnalysisAlgorithms.FB
                     if (_modelQualities.ContainsKey(valueStr))
                     {
                         qualityCodes.Add(_modelQualities[valueStr]);
+                    }
+                    if (valueStr != "Good" && startIndex==-1)
+                    {
+                        startIndex = i;
+                    }
+                    else if(valueStr=="Good" && startIndex != -1)
+                    {
+                        DateTime startTime = qualityData[startIndex].Time;
+                        DateTime endTime = qualityData[i - 1].Time;
+                        startIndex = -1;
                     }
                 }
             }

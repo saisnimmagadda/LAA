@@ -17,5 +17,6 @@ namespace Domain.DTOs
         public DataTable CausalityTable { get; set; } = new DataTable();
         public List<AffectedInstrumentsDetailsTable> EffectedInstrumentsTable { get; set; } = new List<AffectedInstrumentsDetailsTable>();
         public List<LeakResultTable> LeakResultTable { get; set; } = new List<LeakResultTable>();
+        public List<OperationsTrends> OperationalTrends { get; set; } = new();
     }
 }

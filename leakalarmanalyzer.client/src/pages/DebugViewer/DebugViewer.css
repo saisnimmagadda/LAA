@@ -48,11 +48,28 @@
 }
 
 /* AG Grid theme adjustments */
-.ag-theme-alpine {
-  --ag-header-background-color: #f8f9fa;
-  --ag-header-foreground-color: #212529;
-  --ag-border-color: #dee2e6;
-  --ag-row-hover-color: #f8f9fa;
-  --ag-selected-row-background-color: #e7f3ff;
+.debug-viewer .ag-theme-alpine {
+  --ag-header-background-color: #f8f9fa !important;
+  --ag-header-foreground-color: #212529 !important;
+  --ag-border-color: #dee2e6 !important;
+  --ag-row-hover-color: #f8f9fa !important;
+  --ag-selected-row-background-color: #e7f3ff !important;
+}
+
+.debug-viewer .ag-theme-alpine .ag-header {
+  background-color: #f8f9fa !important;
+}
+
+.debug-viewer .ag-theme-alpine .ag-header-cell {
+  background-color: #f8f9fa !important;
+  color: #212529 !important;
+}
+
+.debug-viewer .ag-theme-alpine .ag-header-cell:hover {
+  background-color: #f8f9fa !important;
+}
+
+.debug-viewer .ag-theme-alpine .ag-header-cell-text {
+  color: #212529 !important;
 }
 

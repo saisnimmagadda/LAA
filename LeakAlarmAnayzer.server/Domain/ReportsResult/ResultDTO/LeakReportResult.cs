@@ -21,6 +21,7 @@ namespace Domain.ReportsResult.ResultDTO
 		public List<CausalityRowDto> CausalityTable { get; init; } = new();
         public List<AffectedInstrumentsDetailsTable> EffectedInstrumentTable { get; init; } = new();
         public List<LeakResultTable> LeakResultTable { get; init; } = new();
+		public List<OperationsTrends> OperationalTrends { get; init; } = new();
         // Parsed CSV data
         public List<SeriesDto> ExternalSeries { get; init; } = new();
 		public List<SeriesDto> PressureSeries { get; init; } = new();

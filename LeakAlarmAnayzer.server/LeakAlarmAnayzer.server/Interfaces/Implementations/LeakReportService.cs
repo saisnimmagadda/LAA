@@ -75,6 +75,7 @@ namespace LeakAlarmAnalyzer.server.Interfaces.Implementations
             var causalityRows = ParseCausalityTable(root);
             var effectedInstrumentRows = ParseAffectedInstrumentsDetailsTable(root);
             var leakResultRows = ParseLeakResultTable(root);
+            var operationalTrends = ParseOperationsTrends(root);
             var effectedInstruments = ReadStringArray(root, "EffectedInstruments");
             var effectedQualities = ReadStringArray(root, "EffectedQualities");
 
@@ -98,6 +99,7 @@ namespace LeakAlarmAnalyzer.server.Interfaces.Implementations
                 CausalityTable = causalityRows,
                 EffectedInstrumentTable = effectedInstrumentRows,
                 LeakResultTable = leakResultRows,
+                OperationalTrends= operationalTrends,
                 LdpSeries = ldpSeriesDtos,
                 ExternalSeries = externalSeries,          // uses ^Value.csv
                 PressureSeries = pressureSeries,          // uses ^Value.csv
@@ -680,6 +682,49 @@ namespace LeakAlarmAnalyzer.server.Interfaces.Implementations
                     OperationType = GetString(it, "OperationType"),
                     OperationDuration = GetString(it, "OperationDuration"),
                     EffectedFlowMeters = effectedFlowMeters
+                });
+            }
+
+            return rows;
+        }
+
+        public static List<OperationsTrends> ParseOperationsTrends(JsonElement root)
+        {
+            var rows = new List<OperationsTrends>();
+            if (!root.TryGetProperty("OperationalTrends", out var arr) || arr.ValueKind != JsonValueKind.Array)
+                return rows;
+
+            foreach (var it in arr.EnumerateArray())
+            {
+                var instruments = new List<string>();
+                if (it.TryGetProperty("InstrumentsInvolved", out var instArray) && instArray.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var inst in instArray.EnumerateArray())
+                    {
+                        var name = inst.GetString();
+                        if (!string.IsNullOrWhiteSpace(name))
+                            instruments.Add(name);
+                    }
+                }
+
+                rows.Add(new OperationsTrends
+                {
+                    OperationName = GetString(it, "OperationName"),
+                    StartTime = DateTime.TryParse(
+                                   GetString(it, "StartTime"),
+                                   CultureInfo.CurrentCulture,
+                                   DateTimeStyles.None,
+                                   out var start)
+                               ? start
+                               : null,
+                    EndTime = DateTime.TryParse(
+                                 GetString(it, "EndTime"),
+                                 CultureInfo.CurrentCulture,
+                                 DateTimeStyles.None,
+                                 out var end)
+                             ? end
+                             : null,
+                    InstrumentsInvolved = instruments
                 });
             }
 

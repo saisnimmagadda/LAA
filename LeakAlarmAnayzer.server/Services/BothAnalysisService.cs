@@ -128,7 +128,8 @@ namespace Services
                     (detailedOperations, flowRocs) = _detailedOperationalAnalysis.DetailedOperations(operationalTypesResult, startUpres.N_connected, startUpres.ConnectionEvents, _valueDataCache, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, instrumentMilePosts, qualityRes.Instrumentaverages, qualityRes.RocResults, meterSwitchDetails, startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, secondCycleStartTime, csvResultsPath, analyzeRequest.LeakEndTime, instrumentsLocalTimes, analyzeRequest.Vbs);
                 }
 
-                var operationalEvents = _dynamicCorrelation.GetFormattedEvents(detailedOperations, flowMetersIsolatedByValves, analyzeRequest.LeakStartTime, analyzeRequest.LeakEndTime, analyzeRequest.LeakMilePost);
+                List<OperationsTrends> opTrends1 = new List<OperationsTrends>();
+                var operationalEvents = _dynamicCorrelation.GetFormattedEvents(detailedOperations, flowMetersIsolatedByValves, analyzeRequest.LeakStartTime, analyzeRequest.LeakEndTime, analyzeRequest.LeakMilePost, opTrends1);
 
                 
 
@@ -199,8 +200,8 @@ namespace Services
                 {
                     SavePressureTransients(pressureTransients, "Pressure Transients", csvResultsPath);
                 }
-
-                var operationCorrelations = _operationsCorrelation.GetOperationsCorrelations(detailedOperations, deviceStateEvents, scraperEvents, devicesStateToggles, analyzeRequest.LeakStartTime, analyzeRequest.LeakEndTime, analyzeRequest.LeakMilePost);
+                List<OperationsTrends> opTrends2 = new List<OperationsTrends>();
+                var operationCorrelations = _operationsCorrelation.GetOperationsCorrelations(detailedOperations, deviceStateEvents, scraperEvents, devicesStateToggles, analyzeRequest.LeakStartTime, analyzeRequest.LeakEndTime, analyzeRequest.LeakMilePost, opTrends2);
                 (_, List<OperationalLeakAlarmsResult> operationalLeaksPR, double prCausalitySum) = _prDynamicCorrelations.GetDynamicCorrelations(operationCorrelations, pressureTransients, analyzeRequest.AvgPeriod, configData.HistoricalFrequency,  _valueDataCache, configData.TblLEG!, configData.ModelFrequency, csvResultsPath, configData.TblSENSOR!, graph, analyzeRequest.LeakStartTime, analyzeRequest.LeakEndTime, ldTimes);
                 bool isFalseLeak = fbCausalitySum + prCausalitySum >= 0.3;
                 (string resultMessage, List<string> effInstruments, List<string> effQualities) = _commonOperations.ResultMessageBoth(fbCausalitySum, prCausalitySum, operationalLeaksFB, flowMetersIsolatedByValves, detailedOperations, isFalseLeak, manuallyOrBadlyClosedValves,

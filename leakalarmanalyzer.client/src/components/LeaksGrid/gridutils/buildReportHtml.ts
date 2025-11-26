@@ -1,6 +1,7 @@
 // report-view.ts
 import type { LeakIncident } from "../types";
 import type { BackendReportResponse } from "../types";
+import { renderOperationalTrendsSection } from "./renderOperationalTrendsSection.ts";
 
 /**
  * Optional: pass a custom section mapping to control which series go in which chart section.
@@ -273,7 +274,9 @@ export function buildReportHtml(
   .meta{display:flex;gap:16px;justify-content:center;color:var(--muted);font-size:13px;margin-top:6px;flex-wrap:wrap}
   .section{margin-top:28px}
     .section h2{text-align:left;font-size:18px;color:var(--heading);margin:0 0 10px;font-weight:600}
-    .section-title h2,.ldp-section h2,.operations-table h3,.causality-table h3{text-align:center;font-size:22px;font-weight:700}
+  .section-title h2,.ldp-section h2,.operations-table h3,.causality-table h3{text-align:center;font-size:22px;font-weight:700}
+  .section .subheading{font-size:18px;font-weight:600;margin:0;text-align:left}
+  .section .subheading.light{font-weight:500;color:var(--muted);text-align:left;margin-bottom:10px}
     .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;overflow-y:auto;max-height:500px}
     .canvas-wrap{width:100%;min-height:400px;height:auto;position:relative;padding:0;margin-top:20px}
     .legend{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:8px;color:#374151;font-size:12px}
@@ -847,6 +850,12 @@ export function buildReportHtml(
 
     ${renderEffectedInstrumentTableBlock(reportData)}
     
+    <div class="section-title">
+      <h2>Operational Trends</h2>
+    </div>
+
+    ${renderOperationalTrendsSection(reportData)}
+
     <div class="section-title">
       <h2>Leak Analysis Result</h2>
     </div>

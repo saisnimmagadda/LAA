@@ -15,5 +15,7 @@ namespace Domain.AnalysisEntities
         public List<string> EffectedQualities {  get; set; }= new();
         public List<AffectedInstrumentsDetailsTable> AffectedInstrumentsTbale { get; set; } = new();
         public List<LeakResultTable> LeakResultsTable { get; set; } = new();
+        
+        public List<OperationsTrends> OperationalTrends {  get; set; } = new();
     }
 }
