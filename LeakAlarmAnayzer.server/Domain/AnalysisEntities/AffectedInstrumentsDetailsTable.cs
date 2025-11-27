@@ -8,6 +8,7 @@ namespace Domain.AnalysisEntities
 {
     public class AffectedInstrumentsDetailsTable
     {
+        public int OperationId { get; set; }
         public string OperationType { get; set; } = string.Empty;
         public List<string> DeviceName { get; set; } = new List<string>();
 

@@ -82,6 +82,7 @@ namespace LeakAlarmAnalyzer.server.Interfaces.Implementations
             var effectedInstruments = ReadStringArray(root, "EffectedInstruments");
             var effectedQualities = ReadStringArray(root, "EffectedQualities");
             var qualityInfo = ParseNotGoodQualityInfo(root);
+            var operationsInstruments = ParseOperationsInstruments(root);
             string csvFile = Path.Combine(resultFolder, "FinalData.csv");
 
             ///LDParams
@@ -106,6 +107,7 @@ namespace LeakAlarmAnalyzer.server.Interfaces.Implementations
                 LeakResultTable = leakResultRows,
                 OperationalTrends= operationalTrends,
                 NotGoodQualityInfos= qualityInfo,
+                OperationsEffectedInstruments= operationsInstruments,
                 LdpSeries = ldpSeriesDtos,
                 ExternalSeries = externalSeries,          // uses ^Value.csv
                 PressureSeries = pressureSeries,          // uses ^Value.csv
@@ -632,6 +634,7 @@ namespace LeakAlarmAnalyzer.server.Interfaces.Implementations
 
                 rows.Add(new AffectedInstrumentsDetailsTable
                 {
+                    OperationId = GetInt(it, "OperationId"),
                     OperationType = GetString(it, "OperationType"),
                     DeviceName = deviceNames,
                     StartTime = DateTime.TryParse(GetString(it, "StartTime"), CultureInfo.CurrentCulture, DateTimeStyles.None, out var startTime) ? startTime : null,
@@ -746,17 +749,6 @@ namespace LeakAlarmAnalyzer.server.Interfaces.Implementations
 
             foreach (var it in arr.EnumerateArray())
             {
-                var instruments = new List<string>();
-                if (it.TryGetProperty("InstrumentsInvolved", out var instArray) && instArray.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (var inst in instArray.EnumerateArray())
-                    {
-                        var name = inst.GetString();
-                        if (!string.IsNullOrWhiteSpace(name))
-                            instruments.Add(name);
-                    }
-                }
-
                 rows.Add(new NotGoodQualityInfo
                 {
                     InstrumentName = GetString(it, "InstrumentName"),
@@ -775,6 +767,35 @@ namespace LeakAlarmAnalyzer.server.Interfaces.Implementations
                                  out var end)
                              ? end
                              : null,
+                });
+            }
+
+            return rows;
+        }
+        public static List<OperationsInstruments> ParseOperationsInstruments(JsonElement root)
+        {
+            var rows = new List<OperationsInstruments>();
+            if (!root.TryGetProperty("OperationsEffectedInstruments", out var arr) || arr.ValueKind != JsonValueKind.Array)
+                return rows;
+
+            foreach (var it in arr.EnumerateArray())
+            {
+                var instruments = new List<string>();
+                if (it.TryGetProperty("Instruments", out var meters) && meters.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var meter in meters.EnumerateArray())
+                    {
+                        var meterName = meter.GetString();
+                        if (!string.IsNullOrEmpty(meterName))
+                            instruments.Add(meterName);
+                    }
+                }
+
+                rows.Add(new OperationsInstruments
+                {
+                    Id = GetInt(it, "Id"),
+                    Instruments= instruments
+                    
                 });
             }
 

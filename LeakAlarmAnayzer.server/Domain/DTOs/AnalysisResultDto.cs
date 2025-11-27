@@ -20,5 +20,7 @@ namespace Domain.DTOs
         public List<LeakResultTable> LeakResultTable { get; set; } = new List<LeakResultTable>();
         public List<OperationsTrends> OperationalTrends { get; set; } = new();
         public List<NotGoodQualityInfo> NotGoodQualityInfos { get; set; } = new();
+        public List<OperationsInstruments> OperationsEffectedInstruments { get; set; } = new();
+
     }
 }

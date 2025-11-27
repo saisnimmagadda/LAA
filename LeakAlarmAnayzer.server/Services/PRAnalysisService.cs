@@ -34,9 +34,11 @@ namespace Services
         private readonly PRReportTables _prReportTables;
         private readonly IConfiguration _configuration;
         private readonly PressureBehaviours _pressureBehaviours;
+        private readonly QualityAndValueAnalysis _qualityAndValueAnalysis;
         public PRAnalysisService(ScrapperDetectionNew scrapperDetection, PumpOrValveStateDetection pumpOrValveStateDetection, GetTransients getTransients,
                                  DeviceStateTogglingNew deiveStateToggling, OperationalTypes operatingTypes, PRDynamicCorrelation prDynamicCorrelations, IInputDataRepository inputDataRepo, 
-                                 OperationsCorrelation operationsCorrelation, DynamicCorrelation dynamicCorrelation, CommonOperations commonOperations, PRReportTables pRReportTables, IConfiguration configuration, PressureBehaviours pressureBehaviours )
+                                 OperationsCorrelation operationsCorrelation, DynamicCorrelation dynamicCorrelation, CommonOperations commonOperations, PRReportTables pRReportTables, IConfiguration configuration, PressureBehaviours pressureBehaviours,
+                                 QualityAndValueAnalysis qualityAndValueAnalysis)
         {
             _scraperDetection = scrapperDetection;
             _pumpOrValveStateDetection = pumpOrValveStateDetection;
@@ -51,6 +53,7 @@ namespace Services
             _prReportTables = pRReportTables;
             _configuration = configuration;
             _pressureBehaviours= pressureBehaviours;
+            _qualityAndValueAnalysis = qualityAndValueAnalysis;
         }
         private static List<(DateTime Time, int Quality)> GetQualityData(string instrument, Dictionary<string, List<(DateTime Time, int Quality)>> _qualityDataCache)
         {
@@ -75,7 +78,7 @@ namespace Services
                 ////var _qualityDataCache = _inputDataRepository.LoadInstrumentsQuality(instruments, csvFiles);
                 var _valueDataCache = _inputDataRepository.ReadParamSeries(csvFileName, instruments, false, true);
                 var _qualityDataCache = _inputDataRepository.ReadParamSeriesQuality(csvFileName, instruments);
-                var _calcDataCache = _inputDataRepository.ReadParamSeries(csvFileName, new List<string>(), true, false);
+                var _calcDataCache = _inputDataRepository.ReadParamSeries(csvFileName, vbsInfo.CalculatedPressures, true, false);
                 
                 _commonOperations.SupplyDeliveryStore(_valueDataCache, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, csvResultsPath);
 
@@ -85,6 +88,8 @@ namespace Services
                 List<DeviceStateToggleResult> devicesStateToggles;
                 List<GetTransientsResult> pressureTransients = new List<GetTransientsResult>();
                 List<GetTransientsResult> calPressureTransients = new List<GetTransientsResult>();
+                List<NotGoodQualityInfo> notGoodQualityInfo= new List<NotGoodQualityInfo>();
+
 
                 foreach (string instrument in vbsInfo.PigInstruments)
                 {
@@ -92,6 +97,7 @@ namespace Services
                     var valueData = GetValueData(instrument,_valueDataCache);
                     var res1 = _scraperDetection.GetScraperEvents(qualityData, valueData, instrument, graph, configData.TblLEG!, configData.TblSENSOR!, secondCycleStartTime);
                     scraperEvents.AddRange(res1);
+                    _ = _qualityAndValueAnalysis.GetQualities(instrument, _qualityDataCache, notGoodQualityInfo, secondCycleStartTime);
                 }
 
                 foreach(string instrument in vbsInfo.Valves)
@@ -105,6 +111,7 @@ namespace Services
                     var qualityData = GetQualityData(instrument, _qualityDataCache);
                     var valueData = GetValueData(instrument, _valueDataCache);
                     deviceStateEvents.AddRange(_pumpOrValveStateDetection.StateDetection(qualityData, valueData, instrument, graph, configData.TblLEG!, configData.TblDEVICE!, true, secondCycleStartTime));
+                    _ = _qualityAndValueAnalysis.GetQualities(instrument, _qualityDataCache, notGoodQualityInfo, secondCycleStartTime);
                 }
                 int trasnsientId = 1;
                 foreach (string instrument in vbsInfo.PressureInstruments)
@@ -117,7 +124,7 @@ namespace Services
                 foreach (string instrument in vbsInfo.CalculatedPressures)
                 {
                     ////pressureTransients.AddRange(_getTransients.GetTransientsInfo(GetValueData(instrument,_valueDataCache), instrument, secondCycleStartTime, ref trasnsientId));
-                    pressureTransients.AddRange(_pressureBehaviours.GetTransientsInfo(GetValueData(instrument, _valueDataCache), instrument, secondCycleStartTime, ref trasnsientId));
+                    pressureTransients.AddRange(_pressureBehaviours.GetTransientsInfo(GetValueData(instrument, _calcDataCache), instrument, secondCycleStartTime, ref trasnsientId));
                 }
 
                 devicesStateToggles = _deiveStateToggling.DeviceStateTogglings(deviceStateEvents, instruments, configData.TblSENSOR!, configData.TblLEG!, configData.TblDEVICE!, graph);
@@ -149,7 +156,7 @@ namespace Services
 
                 
 
-                (List<DetailedOperationsResult> detailedVBOperations, Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, List<string> notGoodFlowMeters) = _operatingTypes.GetOperationsTypes(vbsInfo, analyzeRequest, configData, graph, secondCycleStartTime, csvResultsPath, _valueDataCache, _qualityDataCache);
+                (List<DetailedOperationsResult> detailedVBOperations, Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, List<string> notGoodFlowMeters, List<NotGoodQualityInfo> notGoodQualityInfos) = _operatingTypes.GetOperationsTypes(vbsInfo, analyzeRequest, configData, graph, secondCycleStartTime, csvResultsPath, _valueDataCache, _qualityDataCache);
                 List<OperationsTrends> opTrends = new List<OperationsTrends>();
                 var operationCorrelations = _operationsCorrelation.GetOperationsCorrelations(detailedVBOperations, deviceStateEvents, scraperEvents, devicesStateToggles, analyzeRequest.LeakStartTime, analyzeRequest.LeakEndTime, analyzeRequest.LeakMilePost, opTrends);
                 
@@ -167,7 +174,7 @@ namespace Services
                     DataTable first3Rows = operationsCausality.AsEnumerable().Take(3).CopyToDataTable();
 
                     List<AffectedInstrumentsDetailsTable> affInstruments = _prReportTables.GetAffectedInstrumentsTable(operationalLeaks, detailedVBOperations, pressureTransients, deviceStateEvents, scraperEvents, devicesStateToggles, operationCorrelations, notGoodFlowMeters, instrumentStartUps, instrumentShutDowns, firstCycleDate, vbsInfo.DeliveryFlowInstruments);
-                    var lkResultTable = _prReportTables.GetLeakResultPR(operationalLeaks, detailedVBOperations, pressureTransients, deviceStateEvents, scraperEvents, devicesStateToggles, operationCorrelations, instrumentStartUps, instrumentShutDowns, firstCycleDate, "PackingRate");
+                    (var lkResultTable, var opInstruments) = _prReportTables.GetLeakResultPR(operationalLeaks, detailedVBOperations, pressureTransients, deviceStateEvents, scraperEvents, devicesStateToggles, operationCorrelations, instrumentStartUps, instrumentShutDowns, firstCycleDate, "PackingRate", effInstruments, effQualities);
 
                     PressureTrends(pressureTransients, opTrends);
                     res.ResultMessage = resultMessage;
@@ -176,16 +183,17 @@ namespace Services
                     res.CausalityTable = first3Rows;
                     res.AffectedInstrumentsTbale = affInstruments;
                     res.LeakResultsTable = lkResultTable;
+                    res.OperationsEffectedInstruments= opInstruments;
                 }
                 else if(causalityCalPressures>causalityPressures) 
                 {
                     DataTable operationsCausality = _dynamicCorrelation.OperationLeaksTable(operationalLeaksCalP);
-                    (string resultMessage, List<string> effInstruments, List<string> effQualities) = _commonOperations.ResultMessageCalcPR(operationalLeaksCalP, operationCorrelations, calPressureTransients, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, isOperationalLeak, instrumentStartUps, instrumentShutDowns, deviceStateEvents, scraperEvents, devicesStateToggles, "PackingRate");
+                    (string resultMessage, List<string> effInstruments, List<string> effQualities) = _commonOperations.ResultMessageCalcPR(operationalLeaksCalP, operationCorrelations, calPressureTransients, vbsInfo.SupplyFlowInstruments, vbsInfo.DeliveryFlowInstruments, isOperationalLeakCalP, instrumentStartUps, instrumentShutDowns, deviceStateEvents, scraperEvents, devicesStateToggles, "PackingRate");
                     SaveDataTableToCsv(operationsCausality, "operationsCausality", resultMessage, csvResultsPath);
                     DataTable first3Rows = operationsCausality.AsEnumerable().Take(3).CopyToDataTable();
 
                     List<AffectedInstrumentsDetailsTable> affInstruments = _prReportTables.GetAffectedInstrumentsTable(operationalLeaks, detailedVBOperations, calPressureTransients, deviceStateEvents, scraperEvents, devicesStateToggles, operationCorrelations, notGoodFlowMeters, instrumentStartUps, instrumentShutDowns, firstCycleDate, vbsInfo.DeliveryFlowInstruments);
-                    var lkResultTable = _prReportTables.GetLeakResultCalcPR(operationalLeaks, detailedVBOperations, calPressureTransients, deviceStateEvents, scraperEvents, devicesStateToggles, operationCorrelations, instrumentStartUps, instrumentShutDowns, firstCycleDate, "PackingRate", pressureTransients,configData, vbsInfo.PressureInstruments);
+                    (var lkResultTable, var opInstruments) = _prReportTables.GetLeakResultCalcPR(operationalLeaks, detailedVBOperations, calPressureTransients, deviceStateEvents, scraperEvents, devicesStateToggles, operationCorrelations, instrumentStartUps, instrumentShutDowns, firstCycleDate, "PackingRate", pressureTransients,configData, vbsInfo.PressureInstruments, effInstruments, effQualities);
 
                     PressureTrends(calPressureTransients, opTrends);
 
@@ -195,7 +203,13 @@ namespace Services
                     res.CausalityTable = first3Rows;
                     res.AffectedInstrumentsTbale = affInstruments;
                     res.LeakResultsTable = lkResultTable;
+                    res.OperationsEffectedInstruments = opInstruments;
                 }
+                var sortedTrends = opTrends.OrderBy(r => r.StartTime).ToList();
+
+                notGoodQualityInfo.AddRange(notGoodQualityInfos);
+                res.OperationalTrends = sortedTrends;
+                res.NotGoodQualityInfos = notGoodQualityInfo;
                 fileNames.Add("operationsCausality");
 
             }
@@ -213,7 +227,7 @@ namespace Services
             {
                 OperationsTrends op = new OperationsTrends()
                 {
-                    OperationName = "Pressure Transient/s",
+                    OperationName = "ROC in Pressure",
                     StartTime= presEvent.TransientStartTime,
                     EndTime= presEvent.TransientEndTime,
                     InstrumentsInvolved=new List<string>() { presEvent.InstrumentName}

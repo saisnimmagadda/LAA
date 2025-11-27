@@ -39,7 +39,7 @@ namespace Services.AnalysisAlgorithms.PR
             _detailedOperationalAnalysis= detailedOperationalAnalysis;
         }
 
-        public (List<DetailedOperationsResult>, Dictionary<string, List<DateTime>>, Dictionary<string, List<DateTime>>, List<string>) GetOperationsTypes(VbsInformation vbsInfo, AnalyzeRequest analyzeRequest, ConfigurationData configData,
+        public (List<DetailedOperationsResult>, Dictionary<string, List<DateTime>>, Dictionary<string, List<DateTime>>, List<string>, List<NotGoodQualityInfo>) GetOperationsTypes(VbsInformation vbsInfo, AnalyzeRequest analyzeRequest, ConfigurationData configData,
                                                                                                                         MultiDiGraph graph, DateTime secondCycleStartTime, string csvResultsPath, Dictionary<string, List<(DateTime Time, double Value)>> valueDataCache, Dictionary<string, List<(DateTime Time, int quality)>> qualityDataCache)
         {
            
@@ -70,7 +70,7 @@ namespace Services.AnalysisAlgorithms.PR
                     _detailedOperationalAnalysis.SaveFlowRocResults(flowRocs, "FlowRocs", csvResultsPath);
                 }
 
-                return (detailedOperations, startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, qualityRes.NotGoodFlowMeters);
+                return (detailedOperations, startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, qualityRes.NotGoodFlowMeters, qualityRes.NotGoodQualityInfos);
 
 
             }
@@ -79,7 +79,7 @@ namespace Services.AnalysisAlgorithms.PR
                 Console.WriteLine(e.ToString());
             }
 
-            return (new List<DetailedOperationsResult>(), new Dictionary<string, List<DateTime>>(), new Dictionary<string, List<DateTime>>(), new List<string>());
+            return (new List<DetailedOperationsResult>(), new Dictionary<string, List<DateTime>>(), new Dictionary<string, List<DateTime>>(), new List<string>(), new List<NotGoodQualityInfo>());
 
         }
 

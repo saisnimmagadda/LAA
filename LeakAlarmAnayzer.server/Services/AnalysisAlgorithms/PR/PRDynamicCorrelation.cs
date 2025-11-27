@@ -493,7 +493,7 @@ namespace Services.AnalysisAlgorithms.PR
                     OperationalLeakAlarmsResult obj = new OperationalLeakAlarmsResult()
                     {
                         OperationId = transient.Id,
-                        EventType = "Pressure Transient/s",
+                        EventType = "ROC in Pressure",
                         EventMilePost = milePost,
                         WaveSpeed = waveSpeed,
                         Lm = lm,

@@ -216,12 +216,23 @@ namespace Services.AnalysisAlgorithms.PR
             return effectedInfo;
         }
 
-        public List<LeakResultTable> GetLeakResultPR(List<OperationalLeakAlarmsResult> causality, List<DetailedOperationsResult> detailedOperations, List<GetTransientsResult> transients, List<PumpOrValveStateDetectionResult> deviceChanges, List<ScraperDetectionResult> scraperDetections, List<DeviceStateToggleResult> toggles, List<OperationsCorrelationResults> operationCorrelations, Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, DateTime firstCycleDate, string primaryCause)
+        public (List<LeakResultTable>, List<OperationsInstruments>) GetLeakResultPR(List<OperationalLeakAlarmsResult> causality, List<DetailedOperationsResult> detailedOperations, List<GetTransientsResult> transients, List<PumpOrValveStateDetectionResult> deviceChanges, List<ScraperDetectionResult> scraperDetections, List<DeviceStateToggleResult> toggles, List<OperationsCorrelationResults> operationCorrelations, Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, DateTime firstCycleDate, string primaryCause,
+                                                     List<string> effInstruments, List<string> effQualities)
         {
             List<LeakResultTable> res = new List<LeakResultTable>();
+
+            var effectedInstruments = new HashSet<string>();
+            var effectedQualities = new HashSet<string>();
+            effInstruments.Clear();
+            effQualities.Clear();
+            List<OperationsInstruments> opInstruments = new List<OperationsInstruments>();
+            int c = 0;
             foreach (var operation in causality)
             {
-                if (operation.CausalityScore < 0.3) continue;
+                List<string> opeffectedInstruments = new List<string>();
+
+                if (operation.CausalityScore <= 0 || c>=3) continue;
+                c++;
                 LeakResultTable tableRow = new LeakResultTable();
                 string operationType = operation.EventType;
                 tableRow.OperationId = operation.OperationId;
@@ -229,7 +240,7 @@ namespace Services.AnalysisAlgorithms.PR
                 tableRow.PrimaryCause = primaryCause;
 
 
-                if (operation.EventType == "Pressure Transient/s")
+                if (operation.EventType == "ROC in Pressure")
                 {
                     var transEvent = transients.FirstOrDefault(f => f.Id == operation.OperationId);
                     if (transEvent!.TransientStartTime < firstCycleDate) continue;
@@ -238,8 +249,11 @@ namespace Services.AnalysisAlgorithms.PR
                     tableRow.OperationDuration = durationMessage;
                     List<string> resMessages = new List<string>();
                     string message = $"Here pressure instrument {transEvent.InstrumentName} having transients during {transEvent.TransientStartTime} to {transEvent.TransientEndTime}, created negative Packing Rate";
+                    
                     resMessages.Add(message);
                     tableRow.EffectedFlowMeters = resMessages;
+                    effectedInstruments.Add(transEvent.InstrumentName);
+                    opeffectedInstruments.Add(transEvent.InstrumentName);
                 }
                 else
                 {
@@ -265,9 +279,16 @@ namespace Services.AnalysisAlgorithms.PR
                                     if (obj.IsValveStateDetected) device = "Valve";
                                     else device = "Pump";
                                     if (obj.IsGoodQuality) quality = "Good";
-                                    else quality = "Not Good";
+                                    else {
+                                        quality = "Not Good";
+                                        effectedQualities.Add(obj.InstrumentName);
+
+                                    }
                                     string res1 = $"The {device} {obj.InstrumentName}'s state changed at {opEvent.EventStartTime} with {quality} quality.";
                                     resMessages.Add(res1);
+                                    effectedInstruments.Add(obj.InstrumentName);
+                                    opeffectedInstruments.Add(obj.InstrumentName);
+
                                 }
                             }
 
@@ -281,7 +302,11 @@ namespace Services.AnalysisAlgorithms.PR
                             {
                                 string quality = "";
                                 if (obj.IsGoodQuality) quality = "Good";
-                                else quality = "Bad";
+                                else
+                                {
+                                    quality = "Bad";
+                                    effectedQualities.Add(obj.InstrumentName);
+                                }
                                 if (obj.StartTime == opEvent.EventStartTime && obj.IsScraperDetected)
                                 {
 
@@ -300,7 +325,8 @@ namespace Services.AnalysisAlgorithms.PR
                                     string res2 = $"The scaraper {obj.InstrumentName} received at {obj.MilePost} at {opEvent.EventStartTime} with {quality} quality.";
                                     resMessages.Add(res2);
                                 }
-
+                                effectedInstruments.Add(obj.InstrumentName);
+                                opeffectedInstruments.Add(obj.InstrumentName);
                             }
 
 
@@ -318,7 +344,12 @@ namespace Services.AnalysisAlgorithms.PR
                             {
                                 string quality = "";
                                 if (obj.IsGoodQuality) quality = "Good";
-                                else quality = "Bad";
+                                else
+                                {
+                                    quality = "Bad";
+                                    effectedQualities .Add( obj.InstrumentName);
+                                }
+
                                 string device = "";
                                 if (operation.EventType == "PumpStateToggle") device = "Pump";
                                 else device = "Valve";
@@ -328,6 +359,8 @@ namespace Services.AnalysisAlgorithms.PR
                                     string res2 = $"The {device} {obj.InstrumentName} toggled at {obj.MilePost} during {opEvent.EventStartTime} to {opEvent.EventEndTime} with {quality} quality.";
                                     resMessages.Add(res2);
                                 }
+                                effectedInstruments.Add(obj.InstrumentName);
+                                opeffectedInstruments.Add(obj.InstrumentName);
                             }
                         }
                         else
@@ -337,6 +370,12 @@ namespace Services.AnalysisAlgorithms.PR
                             var detailedOp = detailedOperations.FirstOrDefault(r => r.Id == operation.OperationId);
                             var effectedSupplyFlows = detailedOp.EffectedSupplyMeters;
                             var effectedDeliveryFlows = detailedOp.EffectedDeliveryMeters;
+                            effectedInstruments.UnionWith(effectedDeliveryFlows);
+                            effectedInstruments.UnionWith(effectedSupplyFlows);
+
+                            opeffectedInstruments.AddRange(effectedDeliveryFlows);
+                            opeffectedInstruments.AddRange(effectedSupplyFlows);
+
                             if (operation.EventType == "VBSStartUp")
                             {
                                 resMessages = StartUpMessage(detailedOp.EventStartTime, detailedOp.EventEndTime, effectedSupplyFlows, effectedDeliveryFlows, instrumentStartUps);
@@ -347,7 +386,7 @@ namespace Services.AnalysisAlgorithms.PR
                                 resMessages = ShutDownMessage(detailedOp, effectedSupplyFlows, effectedDeliveryFlows, instrumentShutDowns);
 
                             }
-                            else if (operation.EventType == "ROCEvent")
+                            else if (operation.EventType == "ROC in Flow")
                             {
                                 resMessages = ROCMessage(detailedOp, effectedSupplyFlows, effectedDeliveryFlows);
 
@@ -369,13 +408,23 @@ namespace Services.AnalysisAlgorithms.PR
                                 {
                                     string qualityString = effectedScraper[0].IsGoodQuality ? "Good" : "Not Good";
                                     res1 += $"{effectedScraper[0].InstrumentName} with {qualityString} quality";
-
+                                    effectedInstruments.Add(effectedScraper[0].InstrumentName);
+                                    opeffectedInstruments.Add(effectedScraper[0].InstrumentName);
+                                    if (qualityString != "Good")
+                                    {
+                                        effectedQualities.Add(effectedScraper[0].InstrumentName);
+                                    }
                                 }
                                 if (effectedDevice.Any())
                                 {
                                     string qualityString = effectedDevice[0].IsGoodQuality ? "Good" : "Not Good";
                                     res1 += $"{effectedDevice[0].InstrumentName} with {qualityString} quality";
-
+                                    effectedInstruments.Add(effectedDevice[0].InstrumentName);
+                                    opeffectedInstruments.Add(effectedDevice[0].InstrumentName);
+                                    if (qualityString != "Good")
+                                    {
+                                        effectedQualities.Add(effectedDevice[0].InstrumentName);
+                                    }
 
                                 }
                                 res1 += " also changed their State.";
@@ -394,26 +443,41 @@ namespace Services.AnalysisAlgorithms.PR
                     resMessages.Add(s);
 
                     tableRow.EffectedFlowMeters = resMessages;
+                    OperationsInstruments opObj = new OperationsInstruments()
+                    {
+                        Id = operation.OperationId,
+                        Instruments = opeffectedInstruments
+                    };
+                    opInstruments.Add(opObj);
                 }
 
                 res.Add(tableRow);
 
 
             }
-
-            return res;
+            effInstruments.AddRange(effectedInstruments.ToList());
+            effQualities.AddRange(effectedQualities.ToList());
+            return (res, opInstruments);
         }
 
 
 
-        public List<LeakResultTable> GetLeakResultCalcPR(List<OperationalLeakAlarmsResult> causality, List<DetailedOperationsResult> detailedOperations, List<GetTransientsResult> transients, List<PumpOrValveStateDetectionResult> deviceChanges, List<ScraperDetectionResult> scraperDetections, 
+        public (List<LeakResultTable>, List<OperationsInstruments>) GetLeakResultCalcPR(List<OperationalLeakAlarmsResult> causality, List<DetailedOperationsResult> detailedOperations, List<GetTransientsResult> transients, List<PumpOrValveStateDetectionResult> deviceChanges, List<ScraperDetectionResult> scraperDetections, 
                                                          List<DeviceStateToggleResult> toggles, List<OperationsCorrelationResults> operationCorrelations, Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, DateTime firstCycleDate, string primaryCause,
-                                                         List<GetTransientsResult> pressureTransients, ConfigurationData configData, List<string> pressureInstruments)
+                                                         List<GetTransientsResult> pressureTransients, ConfigurationData configData, List<string> pressureInstruments, List<string> effInstruments, List<string> effQualities)
         {
             List<LeakResultTable> res = new List<LeakResultTable>();
+            var effectedInstruments = new HashSet<string>();
+            var effectedQualities = new HashSet<string>();
+            effInstruments.Clear();
+            effQualities.Clear();
+            List<OperationsInstruments> opInstruments = new List<OperationsInstruments>();
+            int c = 0;
             foreach (var operation in causality)
             {
-                if (operation.CausalityScore < 0.3) continue;
+                List<string> opeffectedInstruments = new List<string>();
+                if (operation.CausalityScore <=0 || c>=3) continue;
+                c++;
                 LeakResultTable tableRow = new LeakResultTable();
                 string operationType = operation.EventType;
                 tableRow.OperationId = operation.OperationId;
@@ -421,7 +485,7 @@ namespace Services.AnalysisAlgorithms.PR
                 tableRow.PrimaryCause = primaryCause;
 
 
-                if (operation.EventType == "Pressure Transient/s")
+                if (operation.EventType == "ROC in Pressure")
                 {
                     var transEvent = transients.FirstOrDefault(f => f.Id == operation.OperationId);
                     if (transEvent!.TransientStartTime < firstCycleDate) continue;
@@ -430,6 +494,10 @@ namespace Services.AnalysisAlgorithms.PR
                     tableRow.OperationDuration = durationMessage;
                     List<string> resMessages = new List<string>();
                     string message = $"Here calculated pressure  {transEvent.InstrumentName} having transients during {transEvent.TransientStartTime} to {transEvent.TransientEndTime}, created negative Packing Rate";
+
+                    effectedInstruments.Add(transEvent.InstrumentName);
+                    opeffectedInstruments.Add(transEvent.InstrumentName);
+
                     string legName = transEvent.InstrumentName.Split(':')[0];
                     string position = transEvent.InstrumentName.Split(':')[1];
 
@@ -442,6 +510,8 @@ namespace Services.AnalysisAlgorithms.PR
                         {
                             string s1 = $" But the measured pressure doesn't have transients.";
                             message = message + s1;
+                            effectedInstruments.Add(pressurInstrumentName);
+                            opeffectedInstruments.Add(pressurInstrumentName);
                         }
                     }
                     else if (position == "DownstreamPressure")
@@ -453,6 +523,8 @@ namespace Services.AnalysisAlgorithms.PR
                         {
                             string s1 = $" due to pipeline pressure measured pressure {pressurInstrumentName} doesn't have transients.";
                             message = message + s1;
+                            effectedInstruments.Add(pressurInstrumentName);
+                            opeffectedInstruments.Add(pressurInstrumentName);
                         }
                     }
 
@@ -483,9 +555,15 @@ namespace Services.AnalysisAlgorithms.PR
                                     if (obj.IsValveStateDetected) device = "Valve";
                                     else device = "Pump";
                                     if (obj.IsGoodQuality) quality = "Good";
-                                    else quality = "Not Good";
+                                    else
+                                    {
+                                        quality = "Not Good";
+                                        effectedQualities.Add(obj.InstrumentName);
+                                    }
                                     string res1 = $"The {device} {obj.InstrumentName}'s state changed at {opEvent.EventStartTime} with {quality} quality.";
                                     resMessages.Add(res1);
+                                    effectedInstruments.Add(obj.InstrumentName);
+                                    opeffectedInstruments.Add(obj.InstrumentName);
                                 }
                             }
 
@@ -499,7 +577,11 @@ namespace Services.AnalysisAlgorithms.PR
                             {
                                 string quality = "";
                                 if (obj.IsGoodQuality) quality = "Good";
-                                else quality = "Bad";
+                                else
+                                {
+                                    quality = "Bad";
+                                    effectedQualities.Add(obj.InstrumentName);
+                                }
                                 if (obj.StartTime == opEvent.EventStartTime && obj.IsScraperDetected)
                                 {
 
@@ -518,6 +600,8 @@ namespace Services.AnalysisAlgorithms.PR
                                     string res2 = $"The scaraper {obj.InstrumentName} received at {obj.MilePost} at {opEvent.EventStartTime} with {quality} quality.";
                                     resMessages.Add(res2);
                                 }
+                                effectedInstruments.Add(obj.InstrumentName);
+                                opeffectedInstruments.Add(obj.InstrumentName);
 
                             }
 
@@ -536,7 +620,11 @@ namespace Services.AnalysisAlgorithms.PR
                             {
                                 string quality = "";
                                 if (obj.IsGoodQuality) quality = "Good";
-                                else quality = "Bad";
+                                else
+                                {
+                                    quality = "Bad";
+                                    effectedQualities.Add(obj.InstrumentName);
+                                }
                                 string device = "";
                                 if (operation.EventType == "PumpStateToggle") device = "Pump";
                                 else device = "Valve";
@@ -546,6 +634,8 @@ namespace Services.AnalysisAlgorithms.PR
                                     string res2 = $"The {device} {obj.InstrumentName} toggled at {obj.MilePost} during {opEvent.EventStartTime} to {opEvent.EventEndTime} with {quality} quality.";
                                     resMessages.Add(res2);
                                 }
+                                effectedInstruments.Add(obj.InstrumentName);
+                                opeffectedInstruments.Add(obj.InstrumentName);
                             }
                         }
                         else
@@ -555,6 +645,10 @@ namespace Services.AnalysisAlgorithms.PR
                             var detailedOp = detailedOperations.FirstOrDefault(r => r.Id == operation.OperationId);
                             var effectedSupplyFlows = detailedOp.EffectedSupplyMeters;
                             var effectedDeliveryFlows = detailedOp.EffectedDeliveryMeters;
+                            effectedInstruments.UnionWith(effectedDeliveryFlows);
+                            effectedInstruments.UnionWith(effectedSupplyFlows);
+                            opeffectedInstruments.AddRange(effectedDeliveryFlows);
+                            opeffectedInstruments.AddRange(effectedSupplyFlows);
                             if (operation.EventType == "VBSStartUp")
                             {
                                 resMessages = StartUpMessage(detailedOp.EventStartTime, detailedOp.EventEndTime, effectedSupplyFlows, effectedDeliveryFlows, instrumentStartUps);
@@ -565,7 +659,7 @@ namespace Services.AnalysisAlgorithms.PR
                                 resMessages = ShutDownMessage(detailedOp, effectedSupplyFlows, effectedDeliveryFlows, instrumentShutDowns);
 
                             }
-                            else if (operation.EventType == "ROCEvent")
+                            else if (operation.EventType == "ROC in Flow")
                             {
                                 resMessages = ROCMessage(detailedOp, effectedSupplyFlows, effectedDeliveryFlows);
 
@@ -587,14 +681,24 @@ namespace Services.AnalysisAlgorithms.PR
                                 {
                                     string qualityString = effectedScraper[0].IsGoodQuality ? "Good" : "Not Good";
                                     res1 += $"{effectedScraper[0].InstrumentName} with {qualityString} quality";
-
+                                    effectedInstruments.Add(effectedScraper[0].InstrumentName);
+                                    opeffectedInstruments.Add(effectedScraper[0].InstrumentName);
+                                    if (qualityString != "Godd")
+                                    {
+                                        effectedQualities.Add(effectedScraper[0].InstrumentName);
+                                    }
                                 }
                                 if (effectedDevice.Any())
                                 {
                                     string qualityString = effectedDevice[0].IsGoodQuality ? "Good" : "Not Good";
                                     res1 += $"{effectedDevice[0].InstrumentName} with {qualityString} quality";
 
-
+                                    effectedInstruments.Add(effectedDevice[0].InstrumentName);
+                                    opeffectedInstruments.Add(effectedDevice[0].InstrumentName);
+                                    if (qualityString != "Godd")
+                                    {
+                                        effectedQualities.Add(effectedDevice[0].InstrumentName);
+                                    }
                                 }
                                 res1 += " also changed their State.";
                                 resMessages.Add(res1);
@@ -620,6 +724,8 @@ namespace Services.AnalysisAlgorithms.PR
                         {
                             string s1 = $" Due to pipeline pressure the measured pressure {pressurInstrumentName} doesn't have transients.";
                             s = s + s1;
+                            effectedInstruments.Add(pressurInstrumentName);
+                            opeffectedInstruments.Add(pressurInstrumentName);
                         }
                     }
                     else if(position== "DownstreamPressure")
@@ -631,6 +737,8 @@ namespace Services.AnalysisAlgorithms.PR
                         {
                             string s1 = $" Due to pipeline pressure the measured pressure {pressurInstrumentName} doesn't have transients.";
                             s = s + s1;
+                            effectedInstruments.Add(pressurInstrumentName);
+                            opeffectedInstruments.Add(pressurInstrumentName);
                         }
                     }
 
@@ -641,10 +749,17 @@ namespace Services.AnalysisAlgorithms.PR
 
                 res.Add(tableRow);
 
-
+                OperationsInstruments opObj = new OperationsInstruments()
+                {
+                    Id = operation.OperationId,
+                    Instruments = opeffectedInstruments
+                };
+                opInstruments.Add(opObj);
             }
 
-            return res;
+            effInstruments.AddRange(effectedInstruments.ToList());
+            effQualities.AddRange(effectedQualities.ToList());
+            return (res,opInstruments);
         }
         public List<AffectedInstrumentsDetailsTable> GetAffectedInstrumentsTable(List<OperationalLeakAlarmsResult> causality, List<DetailedOperationsResult> detailedOperations, List<GetTransientsResult> transients, List<PumpOrValveStateDetectionResult> deviceChanges, List<ScraperDetectionResult> scraperDetections, List<DeviceStateToggleResult> toggles, List<OperationsCorrelationResults> operationCorrelations, List<string> notGoodFlowMeters, Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, DateTime firstCycleDate, List<string> deliveryMeters)
         {
@@ -654,12 +769,14 @@ namespace Services.AnalysisAlgorithms.PR
                 foreach (var op in causality)
                 {
                     var affObj1 = new AffectedInstrumentsDetailsTable();
+                    affObj1.OperationId= op.OperationId;
                     List<string> devicesInfo = new List<string>();
-                    if (op.EventType == "Pressure Transient/s")
+                    if (op.EventType == "ROC in Pressure")
                     {
                         var transEvent = transients.FirstOrDefault(f => f.Id == op.OperationId);
                         if (transEvent!.TransientStartTime < firstCycleDate) continue;
-                        string deviceRes = $"Pressure Instrument: {transEvent.InstrumentName}, Quality: Good";
+                        ////string deviceRes = $"Pressure Instrument: {transEvent.InstrumentName}, Quality: Good";
+                        string deviceRes = $"Pressure Instrument: {transEvent.InstrumentName}";
                         devicesInfo.Add(deviceRes);
                         affObj1.StartTime = transEvent.TransientStartTime;
                         affObj1.EndTime = transEvent.TransientEndTime;
@@ -679,7 +796,8 @@ namespace Services.AnalysisAlgorithms.PR
                                 var deviceEvent = deviceChanges.FirstOrDefault(f => f.DetectedTime == opEvent.EventStartTime);
                                 string qualityString = deviceEvent!.IsGoodQuality ? "Good" : "Not Good";
                                 string namee = deviceEvent.IsValveStateDetected ? "Valve" : "Pump";
-                                string deviceRes = $"{namee}: {deviceEvent.InstrumentName},  Quality: {qualityString}";
+                                ////string deviceRes = $"{namee}: {deviceEvent.InstrumentName},  Quality: {qualityString}";
+                                string deviceRes = $"{namee}: {deviceEvent.InstrumentName}";
                                 if (!devicesInfo.Contains(deviceRes)) devicesInfo.Add(deviceRes);
                                 affObj1.StartTime = opEvent.EventStartTime;
                                 affObj1.EndTime = opEvent.EventEndTime;
@@ -690,7 +808,9 @@ namespace Services.AnalysisAlgorithms.PR
                                 var scrapEvent = scraperDetections.FirstOrDefault(f => f.StartTime == opEvent.EventStartTime);
                                 string qualityString = scrapEvent!.IsGoodQuality ? "Good" : "Not Good";
 
-                                string deviceRes = $"Pig device: {scrapEvent.InstrumentName},  Quality: {qualityString}";
+                                ////string deviceRes = $"Pig device: {scrapEvent.InstrumentName},  Quality: {qualityString}";
+                                string deviceRes = $"Pig device: {scrapEvent.InstrumentName}";
+
                                 devicesInfo.Add(deviceRes);
                                 affObj1.StartTime = opEvent.EventStartTime;
                                 affObj1.EndTime = opEvent.EventEndTime;
@@ -706,7 +826,8 @@ namespace Services.AnalysisAlgorithms.PR
                             {
                                 var toggle = toggles.FirstOrDefault(t => t.ToggleStart == opEvent.EventStartTime && t.ToggleEnd == opEvent.EventEndTime);
                                 string qualityString = toggle!.IsGoodQuality ? "Good" : "Not Good";
-                                string deviceRes = $"Device Name: {toggle.InstrumentName},  Quality: {qualityString}";
+                                ////string deviceRes = $"Device Name: {toggle.InstrumentName},  Quality: {qualityString}";
+                                string deviceRes = $"Device Name: {toggle.InstrumentName}";
                                 devicesInfo.Add(deviceRes);
                                 affObj1.StartTime = opEvent.EventStartTime;
                                 affObj1.EndTime = opEvent.EventEndTime;
@@ -721,7 +842,8 @@ namespace Services.AnalysisAlgorithms.PR
                                 {
 
                                     string qualityString = notGoodFlowMeters.Contains(flowMeter) ? "Not Good" : "Good";
-                                    string deviceRes = $"Flow Meter: {flowMeter},  Quality: {qualityString}";
+                                    ////string deviceRes = $"Flow Meter: {flowMeter},  Quality: {qualityString}";
+                                    string deviceRes = $"Flow Meter: {flowMeter}";
                                     devicesInfo.Add(deviceRes);
                                 }
                                 affObj1.StartTime = opEvent.EventStartTime;
@@ -729,7 +851,8 @@ namespace Services.AnalysisAlgorithms.PR
                             }
                             affObj1.OperationType = op.EventType;
                         }
-                        string deviceRes1 = $"Pressure Instrument: {transEvent!.InstrumentName}  Quality: Good";
+                        ////string deviceRes1 = $"Pressure Instrument: {transEvent!.InstrumentName}  Quality: Good";
+                        string deviceRes1 = $"Pressure Instrument: {transEvent!.InstrumentName}";
                         devicesInfo.Add(deviceRes1);
 
                         if (effectedDevice.Count > 0)
@@ -737,7 +860,8 @@ namespace Services.AnalysisAlgorithms.PR
                             var ob1 = effectedDevice[0];
                             string qualityString = ob1.IsGoodQuality ? "Good" : "Not Good";
                             string device = ob1.IsValveStateDetected ? "Valve" : "Pump";
-                            string deviceRes = $"{device}: {ob1.InstrumentName},  Quality: {qualityString}";
+                            ////string deviceRes = $"{device}: {ob1.InstrumentName},  Quality: {qualityString}";
+                            string deviceRes = $"{device}: {ob1.InstrumentName}";
                             if (!devicesInfo.Contains(deviceRes)) devicesInfo.Add(deviceRes);
                         }
 
@@ -745,7 +869,8 @@ namespace Services.AnalysisAlgorithms.PR
                         {
                             var ob2 = effectedScraper[0];
                             string qualityString = ob2.IsGoodQuality ? "Good" : "Not Good";
-                            string deviceRes = $"Pig device: {ob2.InstrumentName},  Quality: {qualityString}";
+                            ////string deviceRes = $"Pig device: {ob2.InstrumentName},  Quality: {qualityString}";
+                            string deviceRes = $"Pig device: {ob2.InstrumentName}";
                             devicesInfo.Add(deviceRes);
                         }
 

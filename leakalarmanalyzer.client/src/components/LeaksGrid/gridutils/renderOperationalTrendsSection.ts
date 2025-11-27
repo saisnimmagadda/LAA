@@ -566,7 +566,6 @@ export function renderOperationalTrendsSection(reportData: BackendReportResponse
     }
   </style>
   <div class="section operations-trends">
-    <h3 class="subheading light">${sanitizeHtml('VBS Operations')}</h3>
     <div class="canvas-wrap">
       <div id="${chartId}" class="plotly-chart"></div>
     </div>
@@ -598,8 +597,10 @@ export function renderOperationalTrendsSection(reportData: BackendReportResponse
         const layout = {
           showlegend: false,
           height: 120 * numSubplots, // Much smaller height to reduce gap between Active and Idle
-          margin: { t: 5, r: 30, b: 60, l: 120 }, // Reduced bottom margin to remove extra space after x-axis
-          annotations: [] // Will add annotations for operation type names
+          margin: { t: 5, r: 30, b: 60, l: 40 }, // Reduced left margin since we removed y-axis labels
+          annotations: [], // Will add annotations for operation type names
+          plot_bgcolor: 'white',
+          paper_bgcolor: '#f8f9fa'
         };
         
         // Calculate shared x-axis range
@@ -660,8 +661,9 @@ export function renderOperationalTrendsSection(reportData: BackendReportResponse
           layout[yaxisLayoutKey] = {
             range: [0, 1.1], // Small padding to prevent lines from being cut off
             domain: [bottom, top], // Vertical position - THIS creates the separate subplot
-            tickvals: [0, 1],
-            ticktext: ['Idle', 'Active'],
+            tickvals: [],
+            ticktext: [],
+            showticklabels: false, // Hide y-axis labels to save space
             showgrid: true,
             gridcolor: '#e0e0e0',
             title: '', // Remove title - we'll add it as annotation
@@ -976,6 +978,7 @@ export function renderOperationalTrendsSection(reportData: BackendReportResponse
 
         const config = {
           responsive: true,
+          displayModeBar: false, // Hide the entire toolbar/panel
           displaylogo: false,
           modeBarButtonsToRemove: ['lasso2d', 'select2d']
         };

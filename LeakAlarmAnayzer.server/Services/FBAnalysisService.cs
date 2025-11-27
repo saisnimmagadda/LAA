@@ -62,6 +62,7 @@ namespace Services
             res.ResultMessage = "Leak result will be Provided";
             try
             {
+                List<string> debugFiles = new List<string>();
                 List<string> instruments = new List<string>();
                 instruments.AddRange(vbsInfo.ExternalFlowInstruments); instruments.AddRange(vbsInfo.Valves);
                 //////var _valueDataCache = _inputDataRepository.LoadInstrumentsData(instruments, csvFiles);
@@ -127,7 +128,7 @@ namespace Services
                 SaveDataTableToCsv(operationsCausality, "operationsCausality", resultMessage, csvResultsPath);
 
                 List<AffectedInstrumentsDetailsTable> affInstruments = _fbReportTables.GetAffectedInstrumentsTable(operationalLeaks, flowMetersIsolatedByValves, detailedOperations, flowMetersIsolatedByValves.Any(), qualityRes.NotGoodFlowMeters, startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, firstCycleDate, instantFbs, analyzeRequest.Vbs, vbsInfo.DeliveryFlowInstruments);
-                var lkResultTable = _fbReportTables.GetLeakResultFB(operationalLeaks, flowMetersIsolatedByValves, detailedOperations, isOperationalLeak, manuallyOrBadlyClosedValves, "FlowBalance", startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, firstCycleDate, analyzeRequest.Vbs, instantFbs, vbsInfo.DeliveryFlowInstruments);
+                (var lkResultTable, var opInstruments) = _fbReportTables.GetLeakResultFB(operationalLeaks, flowMetersIsolatedByValves, detailedOperations, isOperationalLeak, manuallyOrBadlyClosedValves, "FlowBalance", startUpres.InstrumentStartUps, startUpres.InstrumentShutDowns, firstCycleDate, analyzeRequest.Vbs, instantFbs, vbsInfo.DeliveryFlowInstruments, effInstruments, effQualities);
                 var sortedTrends= opTrends.OrderBy(r=>r.StartTime).ToList();
                 res.ResultMessage = resultMessage;
                 res.EffectedInstruments = effInstruments;
@@ -137,7 +138,7 @@ namespace Services
                 res.LeakResultsTable= lkResultTable;
                 res.OperationalTrends = sortedTrends;
                 res.NotGoodQualityInfos = qualityRes.NotGoodQualityInfos;
-
+                res.OperationsEffectedInstruments = opInstruments;
                 //////Directory.CreateDirectory(folderPath);  // ensures folder exists
                 //////File.WriteAllLines(filePath, items);
             }

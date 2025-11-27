@@ -3,6 +3,7 @@ import type { LeakIncident } from "../types";
 import type { BackendReportResponse } from "../types";
 import { renderOperationalTrendsSection } from "./renderOperationalTrendsSection.ts";
 import { renderQualityInformationSection } from "./renderQualityInformationSection.ts";
+import { createOperationsEffectedInstrumentsCharts } from "./renderOperationsEffectedInstrumentsCharts.ts";
 
 /**
  * Optional: pass a custom section mapping to control which series go in which chart section.
@@ -95,6 +96,21 @@ export function buildReportHtml(
       console.log('📊 Using backend series structure for charts');
       sections = createBackendSeriesCharts(reportData);
       console.log('📈 Created backend series sections:', sections);
+      
+      // Add operation-specific charts after Supply & Delivery
+      const operationSections = createOperationsEffectedInstrumentsCharts(reportData);
+      if (operationSections.length > 0) {
+        // Find the index of Supply & Delivery chart
+        const supplyDeliveryIndex = sections.findIndex(s => s.title === 'Supply & Delivery');
+        if (supplyDeliveryIndex >= 0) {
+          // Insert operation charts after Supply & Delivery
+          sections.splice(supplyDeliveryIndex + 1, 0, ...operationSections);
+        } else {
+          // If Supply & Delivery not found, append at the end
+          sections.push(...operationSections);
+        }
+        console.log('📈 Added operation-specific sections:', operationSections);
+      }
     } else if (reportData?.series && Array.isArray(reportData.series)) {
       console.log('📊 Using series data to create Value/Quality charts:', reportData.series);
       sections = createValueQualityCharts(reportData.series, allSeriesKeys);
@@ -131,6 +147,11 @@ export function buildReportHtml(
     const commonTimelineMap = labels.length > 0 ? createTimelineMap(labels) : null;
 
     const sectionData = sections.map((sec, si) => {
+      // Skip processing for subtitle sections (they have empty keys)
+      if (sec.title && sec.title.startsWith('__OPERATION_SUBTITLE__:')) {
+        return { title: sec.title, keys: [], datasets: [] };
+      }
+      
       const datasets = sec.keys.map((key, ki) => {
         // Use appropriate points data based on data structure
         const pointsData = reportData?.series ? [] : (reportData?.points || []);
@@ -280,6 +301,7 @@ export function buildReportHtml(
   .section-title h2,.ldp-section h2,.operations-table h3,.causality-table h3{text-align:center;font-size:22px;font-weight:700}
   .section .subheading{font-size:18px;font-weight:600;margin:0;text-align:left}
   .section .subheading.light{font-weight:500;color:var(--muted);text-align:left;margin-bottom:10px}
+  .section .operation-subtitle{font-size:20px;font-weight:700;color:var(--heading);margin:24px 0 12px;text-align:left;border-bottom:2px solid var(--border);padding-bottom:8px}
     .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;overflow-y:auto;max-height:500px}
     .canvas-wrap{width:100%;min-height:400px;height:auto;position:relative;padding:0;margin-top:20px}
     .legend{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:8px;color:#374151;font-size:12px}
@@ -886,18 +908,28 @@ export function buildReportHtml(
       .map((sec, idx) => {
         // Render all charts EXCEPT Leak Detection Parameters
         if (!sec.title.includes('Leak Detection Parameters')) {
-        const hasData = sec.datasets.some(d => Array.isArray(d.data) && d.data.some(v => v !== null && v !== undefined));
-        return `
-        <div class="section">
-          <h2>${escapeHtml(sec.title)}</h2>
-              ${
-                hasData
-                  ? `<div class="canvas-wrap">
-                       <div id="chart_${idx}" class="plotly-chart"></div>
-                     </div>`
-                  : `<div class="placeholder">No data available for this section</div>`
-              }
-        </div>`;
+          // Check if this is an operation subtitle
+          if (sec.title.startsWith('__OPERATION_SUBTITLE__:')) {
+            const subtitleText = sec.title.replace('__OPERATION_SUBTITLE__:', '');
+            return `
+            <div class="section">
+              <h3 class="operation-subtitle">${escapeHtml(subtitleText)}</h3>
+            </div>`;
+          } else if (sec.keys && sec.keys.length > 0) {
+            // Regular chart section
+            const hasData = sec.datasets && sec.datasets.length > 0 && sec.datasets.some(d => Array.isArray(d.data) && d.data.some(v => v !== null && v !== undefined));
+            return `
+            <div class="section">
+              <h2>${escapeHtml(sec.title)}</h2>
+                  ${
+                    hasData
+                      ? `<div class="canvas-wrap">
+                           <div id="chart_${idx}" class="plotly-chart"></div>
+                         </div>`
+                      : `<div class="placeholder">No data available for this section</div>`
+                  }
+            </div>`;
+          }
         }
         return '';
       })
@@ -1046,6 +1078,10 @@ export function buildReportHtml(
       async createCharts() {
         for (let i = 0; i < this.sections.length; i++) {
           const sec = this.sections[i];
+          // Skip subtitle sections
+          if (sec.title && sec.title.startsWith('__OPERATION_SUBTITLE__:')) {
+            continue;
+          }
           const el = document.getElementById('chart_' + i);
           if (!el) continue;
           
@@ -1123,12 +1159,13 @@ export function buildReportHtml(
           const itemsPerRow = Math.max(1, Math.floor(950 / estimatedItemWidth));
           // Calculate number of rows needed
           const numRows = Math.ceil(numLegendItems / itemsPerRow);
-          // Calculate height needed (25px per row - tighter spacing)
+          // Calculate height needed (25px per row)
           const legendHeight = numRows * 25;
-          // Calculate bottom margin - add more gap between slider and legends (slider ~35px + gap 25px + legend height + padding)
-          const dynamicBottomMargin = Math.max(100, 80 + legendHeight);
-          // Calculate legend Y position - add more gap after slider
-          // Start at -0.35 (adds more gap after slider), then move down based on rows
+          // Calculate bottom margin - keep legend position same, only reduce space AFTER legend
+          // Base: space for x-axis labels (~40px) + legend height + minimal padding after legend (10px)
+          const dynamicBottomMargin = 40 + legendHeight + 10;
+          // Keep legend Y position as before to avoid overlapping with range slider
+          // Start at -0.35 (keeps gap after slider), then move down based on rows
           const legendYPosition = -0.35 - (numRows * 0.08);
           
           console.log('📊 Legend calculation:', {
@@ -1678,41 +1715,9 @@ function createBackendSeriesCharts(reportData: any): SectionConfig {
     });
   }
   
-  // External Series Chart
-  if (reportData?.externalSeries && Array.isArray(reportData.externalSeries) && reportData.externalSeries.length > 0) {
-    const externalKeys = reportData.externalSeries.map((s: any) => s.instrumentedName || s.name);
-    sections.push({
-      title: `Effected External Flow Instruments`,
-      keys: externalKeys
-    });
-  }
-  
-  // Pressure Series Chart
-  if (reportData?.pressureSeries && Array.isArray(reportData.pressureSeries) && reportData.pressureSeries.length > 0) {
-    const pressureKeys = reportData.pressureSeries.map((s: any) => s.instrumentedName || s.name);
-    sections.push({
-      title: `Effected Pressure Instruments`,
-      keys: pressureKeys
-    });
-  }
-  
-  // Other Series Chart
-  if (reportData?.otherSeries && Array.isArray(reportData.otherSeries) && reportData.otherSeries.length > 0) {
-    const otherKeys = reportData.otherSeries.map((s: any) => s.instrumentedName || s.name);
-    sections.push({
-      title: `Effected Valves/Pumps/Pigs`,
-      keys: otherKeys
-    });
-  }
-  
-  // Effected Quality Series Chart
-  if (reportData?.effectedQualitySeries && Array.isArray(reportData.effectedQualitySeries) && reportData.effectedQualitySeries.length > 0) {
-    const qualityKeys = reportData.effectedQualitySeries.map((s: any) => s.instrumentedName || s.name);
-    sections.push({
-      title: `Effected Quality Instruments`,
-      keys: qualityKeys
-    });
-  }
+  // Note: External, Pressure, Other, and Quality Series charts are now handled
+  // per operation in createOperationsEffectedInstrumentsCharts, so we don't
+  // create combined charts here anymore
   
   return sections;
 }
@@ -2007,6 +2012,7 @@ function renderEffectedInstrumentTableBlock(reportData: any): string {
       <table>
         <thead>
           <tr>
+            <th>Operation ID</th>
             <th>Operation Type</th>
             <th>Affected Device/Instrument</th>
             <th>Operation Start Time</th>
@@ -2014,21 +2020,31 @@ function renderEffectedInstrumentTableBlock(reportData: any): string {
           </tr>
         </thead>
         <tbody>
-          ${effectedInstrumentTable.map(row => `
+          ${effectedInstrumentTable.map(row => {
+            // Handle both camelCase and PascalCase property names
+            const operationId = row.OperationId ?? row.operationId ?? 'N/A';
+            const operationType = row.OperationType ?? row.operationType ?? 'N/A';
+            const deviceName = row.DeviceName ?? row.deviceName ?? [];
+            const startTime = row.StartTime ?? row.startTime ?? null;
+            const endTime = row.EndTime ?? row.endTime ?? null;
+            
+            return `
             <tr>
-              <td>${escapeHtml(row.operationType)}</td>
+              <td>${operationId}</td>
+              <td>${escapeHtml(operationType)}</td>
               <td>
-                ${Array.isArray(row.deviceName) && row.deviceName.length > 0
+                ${Array.isArray(deviceName) && deviceName.length > 0
                   ? `<div class="multi-value-cell">
-                      ${row.deviceName.map((device: string) => `<div class="multi-value-item">${escapeHtml(device)}</div>`).join('')}
+                      ${deviceName.map((device: string) => `<div class="multi-value-item">${escapeHtml(device)}</div>`).join('')}
                     </div>`
-                  : (row.deviceName ? escapeHtml(String(row.deviceName)) : 'N/A')
+                  : (deviceName ? escapeHtml(String(deviceName)) : 'N/A')
                 }
               </td>
-              <td>${row.startTime ? new Date(row.startTime).toLocaleString() : 'N/A'}</td>
-              <td>${row.endTime ? new Date(row.endTime).toLocaleString() : 'N/A'}</td>
+              <td>${startTime ? new Date(startTime).toLocaleString() : 'N/A'}</td>
+              <td>${endTime ? new Date(endTime).toLocaleString() : 'N/A'}</td>
             </tr>
-          `).join('')}
+          `;
+          }).join('')}
         </tbody>
       </table>
     </div>

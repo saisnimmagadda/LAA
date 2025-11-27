@@ -20,5 +20,7 @@ namespace Domain.AnalysisEntities
         public List<OperationsTrends> OperationalTrends {  get; set; } = new();
 
         public List<NotGoodQualityInfo> NotGoodQualityInfos { get; set; } = new();
+
+        public List<OperationsInstruments> OperationsEffectedInstruments { get; set; } = new();
     }
 }

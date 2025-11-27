@@ -347,7 +347,7 @@ namespace Services.AnalysisAlgorithms.FB
 
                 DetailedOperationsResult obj1 = new DetailedOperationsResult()
                 {
-                    EventType = "ROCEvent",
+                    EventType = "ROC in Flow",
                     EventStartTime = rocStartTime,
                     EventEndTime = operationEndDate,
                     Delta = rocStartTime - operationEndDate,

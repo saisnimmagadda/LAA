@@ -94,10 +94,16 @@ export interface BackendReportResponse {
     }>;
 
     effectedInstrumentTable?: Array<{
+        operationId?: number;
+        OperationId?: number;
         operationType: string;
+        OperationType?: string;
         deviceName: string[];
+        DeviceName?: string[];
         startTime: string;
+        StartTime?: string;
         endTime: string;
+        EndTime?: string;
     }>;
     leakResultTable?: Array<{
         primaryCause: string;
@@ -169,6 +175,8 @@ export interface BackendReportResponse {
     OperationalTrends?: OperationalTrend[];
     notGoodQualityInfos?: NotGoodQualityInfo[];
     NotGoodQualityInfos?: NotGoodQualityInfo[];
+    OperationsEffectedInstruments?: OperationsInstruments[];
+    operationsEffectedInstruments?: OperationsInstruments[];
 } 
 
 export interface OperationalTrend {
@@ -191,4 +199,11 @@ export interface NotGoodQualityInfo {
     startTime?: string | Date;
     EndTime?: string | Date;
     endTime?: string | Date;
+}
+
+export interface OperationsInstruments {
+    Id?: number;
+    id?: number;
+    Instruments?: string[];
+    instruments?: string[];
 }

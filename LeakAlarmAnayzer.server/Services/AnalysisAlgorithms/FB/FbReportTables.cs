@@ -31,16 +31,21 @@ namespace Services.AnalysisAlgorithms.FB
                     var flowOp = flowIsolations.FirstOrDefault(f => f.Id == opId);
                     if (flowOp!.StartTime < firstCycleDate) continue;
                     var affObj1 = new AffectedInstrumentsDetailsTable();
+                    affObj1.OperationId = opId;
                     List<string> devicesInfo = new List<string>();
                     string vale = flowOp.ValveName;
                     string valveQuality = flowOp.ValveQuality == -1 ? "Manual Change In Model" : "Bad";
-                    string qualityRes = $"Valve: {vale}, Quality: {valveQuality}";
+                    //////string qualityRes = $"Valve: {vale}, Quality: {valveQuality}";
+                    string qualityRes = $"Valve: {vale}";
+
                     if (flowOp.IsFlowMeterEffectedInVbsStartUp)
                     {
                         affObj1.OperationType = "VBSStartUp";
                         string effeDelivery = flowOp.EffectedFlowMeter;
                         string quality = notGoodFlowMeters.Contains(effeDelivery) ? "Not Good" : "Good";
-                        string res = $"Flow Meter: {effeDelivery}, Quality: {quality}";
+                        ////string res = $"Flow Meter: {effeDelivery}, Quality: {quality}";
+                        string res = $"Flow Meter: {effeDelivery}";
+
                         devicesInfo.Add(res);
 
                     }
@@ -56,7 +61,9 @@ namespace Services.AnalysisAlgorithms.FB
                         foreach (var flowMeter in effectedDelivery)
                         {
                             string quality = notGoodFlowMeters.Contains(flowMeter) ? "Not Good" : "Good";
-                            string res = $"Flow Meter: {flowMeter}, Quality: {quality}";
+                            ////string res = $"Flow Meter: {flowMeter}, Quality: {quality}";
+                            string res = $"Flow Meter: {flowMeter}";
+
                             devicesInfo.Add(res);
                         }
 
@@ -71,13 +78,15 @@ namespace Services.AnalysisAlgorithms.FB
                         foreach (var flowMeter in effecetedDeliveryStartUps)
                         {
                             string quality = notGoodFlowMeters.Contains(flowMeter) ? "Not Good" : "Good";
-                            string res = $"Flow Meter: {flowMeter}, Quality: {quality}";
+                            ////string res = $"Flow Meter: {flowMeter}, Quality: {quality}";
+                            string res = $"Flow Meter: {flowMeter}";
                             devicesInfo.Add(res);
                         }
                         foreach (var flowMeter in effecetedDeliveryShutDowns)
                         {
                             string quality = notGoodFlowMeters.Contains(flowMeter) ? "Not Good" : "Good";
-                            string res = $"Flow Meter: {flowMeter}, Quality: {quality}";
+                            ////string res = $"Flow Meter: {flowMeter}, Quality: {quality}";
+                            string res = $"Flow Meter: {flowMeter}";
                             devicesInfo.Add(res);
                         }
 
@@ -95,6 +104,7 @@ namespace Services.AnalysisAlgorithms.FB
                     List<string> effectedSupply = detailedOp!.EffectedSupplyMeters;
                     List<string> effectedDelivery = detailedOp!.EffectedDeliveryMeters;
                     var affObj1 = new AffectedInstrumentsDetailsTable();
+                    affObj1.OperationId = opId;
                     affObj1.OperationType = detailedOp.EventType;
                     affObj1.StartTime = detailedOp.EventStartTime;
                     affObj1.EndTime = detailedOp.EventEndTime;
@@ -102,13 +112,15 @@ namespace Services.AnalysisAlgorithms.FB
                     foreach (var flowMeter in effectedSupply)
                     {
                         string quality = notGoodFlowMeters.Contains(flowMeter) ? "Not Good" : "Good";
-                        string res = $"Flow Meter: {flowMeter}, Quality: {quality}";
+                        ////string res = $"Flow Meter: {flowMeter}, Quality: {quality}";
+                        string res = $"Flow Meter: {flowMeter}";
                         devicesInfo.Add(res);
                     }
                     foreach (var flowMeter in effectedDelivery)
                     {
                         string quality = notGoodFlowMeters.Contains(flowMeter) ? "Not Good" : "Good";
-                        string res = $"Flow Meter: {flowMeter}, Quality: {quality}";
+                        ////string res = $"Flow Meter: {flowMeter}, Quality: {quality}";
+                        string res = $"Flow Meter: {flowMeter}";
                         devicesInfo.Add(res);
                     }
                     affObj1.DeviceName = devicesInfo;
@@ -396,16 +408,26 @@ namespace Services.AnalysisAlgorithms.FB
 
             return res;
         }
-        public List<LeakResultTable> GetLeakResultFB(List<OperationalLeakAlarmsResult> operationalLeaks, List<FlowMetersIsolationResult> flowIsolations, List<DetailedOperationsResult> detailedOperations,
-                                                    bool isLeak, List<ManuallyClosedOrBadlyClosed> manuallyOrBadlyClosedValves, string primaryCause, Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, DateTime firstCycleDate, string vbs, List<(DateTime Time, double Value)> instantFbs, List<string> deliveries)
+        public ( List<LeakResultTable>, List<OperationsInstruments>) GetLeakResultFB(List<OperationalLeakAlarmsResult> operationalLeaks, List<FlowMetersIsolationResult> flowIsolations, List<DetailedOperationsResult> detailedOperations,
+                                                    bool isLeak, List<ManuallyClosedOrBadlyClosed> manuallyOrBadlyClosedValves, string primaryCause, Dictionary<string, List<DateTime>> instrumentStartUps, Dictionary<string, List<DateTime>> instrumentShutDowns, DateTime firstCycleDate, string vbs, List<(DateTime Time, double Value)> instantFbs, List<string> deliveries,
+                                                    List<string> effInstruments, List<string> effQualities)
         {
             List<LeakResultTable> leakResult = new List<LeakResultTable>();
             bool isFlowIsolation = flowIsolations.Count > 0;
-           
-
+            
+            var effectedInstruments= new HashSet<string>();
+            var effectedQualities = new HashSet<string>();
+            effInstruments.Clear();
+            effQualities.Clear();
+            List<OperationsInstruments> opInstruments= new List<OperationsInstruments>();
+            int c = 0;
             foreach (var operation in operationalLeaks)
             {
-                if (operation.CausalityScore <= 0) continue;
+                List<string> opeffectedInstruments = new List<string>();
+                
+
+                if (operation.CausalityScore <= 0 || c>=3) continue;
+                c++;
                 if (isFlowIsolation)
                 {
                     var obj = flowIsolations.FirstOrDefault(r => r.Id == operation.OperationId);
@@ -415,7 +437,12 @@ namespace Services.AnalysisAlgorithms.FB
                     string res = "This operation caused positive flow balance, which raised a positive volume balance calculations.";
                     tableRow.EffectedFlowMeters.Add(res);
                     leakResult.Add(tableRow);
-
+                    effectedInstruments.Add(obj.ValveName);
+                    effectedInstruments.Add(obj.EffectedFlowMeter);
+                    effectedQualities.Add(obj.ValveName);
+                    opeffectedInstruments.Add(obj.ValveName);
+                    opeffectedInstruments.Add(obj.EffectedFlowMeter);
+                
                 }
                 else
                 {
@@ -440,7 +467,7 @@ namespace Services.AnalysisAlgorithms.FB
                     {
                         tableRow.EffectedFlowMeters = ShutDownMessage(obj, effectedSupplyFlows, effectedDeliveryFlows, instrumentShutDowns);
                     }
-                    else if (operationType == "ROCEvent")
+                    else if (operationType =="ROC in Flow")
                     {
                         tableRow.EffectedFlowMeters = ROCMessage(obj, effectedSupplyFlows, effectedDeliveryFlows);
                     }
@@ -456,10 +483,26 @@ namespace Services.AnalysisAlgorithms.FB
                     tableRow.EffectedFlowMeters.Add(res);
                     leakResult.Add(tableRow);
 
+                    effectedInstruments.UnionWith(obj.EffectedSupplyMeters);
+                    effectedInstruments.UnionWith(obj.EffectedDeliveryMeters);
+
+                    opeffectedInstruments.AddRange(obj.EffectedSupplyMeters);
+                    opeffectedInstruments.AddRange(obj.EffectedDeliveryMeters);
+
                 }
+            
+                OperationsInstruments opObj= new OperationsInstruments()
+                {
+                    Id= operation.OperationId,
+                    Instruments= opeffectedInstruments
+                };
+                opInstruments.Add(opObj);
             }
 
-            return leakResult;
+            effInstruments.AddRange( effectedInstruments.ToList());
+            effQualities.AddRange( effectedQualities.ToList());
+
+            return (leakResult, opInstruments);
         }
     }
 }

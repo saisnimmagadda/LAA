@@ -46,41 +46,136 @@ namespace Services.AnalysisAlgorithms.FB
                     return new List<string>();
 
                 int startIndex = -1;
-                // Process quality data from cache
-                for (int i = qualityData.Count - 1; i >= 0; i--)
+                string prevalue = "";
+
+                for(int i = 0; i < qualityData.Count; i++)
                 {
+                   
                     int quality = qualityData[i].Quality;
+                    ////int prevQuality= qualityData[i-1].Quality;
+                    string qualityString = quality.ToString();
 
-                    // Convert quality value to string for lookup
-                    string valueStr = quality.ToString();
+                    string valueStr = null!;
+                   ///// string prevValStr = null;
+                    if (_modelQualities.ContainsKey(qualityString))
+                    {
+                        valueStr = _modelQualities[qualityString];
+                       
+                        qualityCodes.Add(valueStr);
+                    }
+                    if (valueStr == null) continue;
+                    if (i == 0)
+                    {
+                        if (valueStr != "Good")
+                        {
+                            startIndex = -1;
+                            prevalue= valueStr!;
+                        }
+                        continue;
+                    }
+                   
+                    if (valueStr != "Good")
+                    {
+                       
 
-                    if (_modelQualities.ContainsKey(valueStr))
-                    {
-                        qualityCodes.Add(_modelQualities[valueStr]);
+                        if (startIndex == -1)
+                        {
+                            startIndex = i;
+                            prevalue = valueStr!;
+                        }
+                        else if(valueStr!= prevalue && startIndex!=-1)
+                        {
+                            DateTime startTime = qualityData[startIndex].Time;
+                            DateTime endTime = qualityData[i - 1].Time;
+                            if (endTime >= secondDateTime)
+                            {
+                                NotGoodQualityInfo obj = new NotGoodQualityInfo()
+                                {
+                                    InstrumentName = instrumentName,
+                                    Quality = prevalue,
+                                    StartTime = startTime,
+                                    EndTime = endTime,
+                                };
+                                notGoodInfo.Add(obj);
+                            }
+
+                            startIndex = i;
+                            prevalue= valueStr!;
+                        }
                     }
-                    if (valueStr != "Good" && startIndex==-1)
+                    else
                     {
-                        startIndex = i;
+                        if (startIndex != -1)
+                        {
+                            DateTime startTime = qualityData[startIndex].Time;
+                            DateTime endTime = qualityData[i - 1].Time;
+                            if (endTime >= secondDateTime)
+                            {
+                                NotGoodQualityInfo obj = new NotGoodQualityInfo()
+                                {
+                                    InstrumentName = instrumentName,
+                                    Quality = prevalue,
+                                    StartTime = startTime,
+                                    EndTime = endTime,
+                                };
+                                notGoodInfo.Add(obj);
+                            }
+                        }
+                        startIndex = -1;
+                        prevalue = "";
                     }
-                    else if(valueStr=="Good" && startIndex != -1)
+                    if (i == qualityData.Count - 1 && startIndex!=-1)
                     {
                         DateTime startTime = qualityData[startIndex].Time;
-                        DateTime endTime = qualityData[i - 1].Time;
-                        if(endTime>= secondDateTime)
+                        DateTime endTime = qualityData[i].Time;
+                        if (endTime >= secondDateTime)
                         {
                             NotGoodQualityInfo obj = new NotGoodQualityInfo()
                             {
                                 InstrumentName = instrumentName,
-                                Quality = "Not Good",
+                                Quality = prevalue,
                                 StartTime = startTime,
                                 EndTime = endTime,
                             };
                             notGoodInfo.Add(obj);
                         }
-                        
-                        startIndex = -1;
                     }
                 }
+                ////// Process quality data from cache
+                ////for (int i = qualityData.Count - 1; i >= 0; i--)
+                ////{
+                ////    int quality = qualityData[i].Quality;
+
+                ////    // Convert quality value to string for lookup
+                ////    string valueStr = quality.ToString();
+
+                ////    if (_modelQualities.ContainsKey(valueStr))
+                ////    {
+                ////        qualityCodes.Add(_modelQualities[valueStr]);
+                ////    }
+                ////    if (valueStr != "Good"&&  startIndex==-1)
+                ////    {
+                ////        startIndex = i;
+                ////    }
+                ////    else if(valueStr=="Good" && startIndex != -1)
+                ////    {
+                ////        DateTime startTime = qualityData[startIndex].Time;
+                ////        DateTime endTime = qualityData[i - 1].Time;
+                ////        if(endTime>= secondDateTime)
+                ////        {
+                ////            NotGoodQualityInfo obj = new NotGoodQualityInfo()
+                ////            {
+                ////                InstrumentName = instrumentName,
+                ////                Quality = "Not Good",
+                ////                StartTime = startTime,
+                ////                EndTime = endTime,
+                ////            };
+                ////            notGoodInfo.Add(obj);
+                ////        }
+                        
+                ////        startIndex = -1;
+                ////    }
+                ////}
             }
             catch (Exception ex)
             {
@@ -193,7 +288,7 @@ namespace Services.AnalysisAlgorithms.FB
 
             NotGoodQualityInfo notGoodObj= new NotGoodQualityInfo();
             notGoodObj.InstrumentName = "DummyInstrument";
-            notGoodObj.Quality = "Not Good";
+            notGoodObj.Quality = "Bad";
             notGoodObj.StartTime = DateTime.Now;
             notGoodObj.EndTime= DateTime.Now;
             notGoodInfo.Add(notGoodObj);

@@ -493,7 +493,7 @@ namespace Services.AnalysisAlgorithms
             string res = "";
             if (!isLeak)
             {
-                string result = $"Here Primary Cause is {primaryCause}, But as causality is low it seems this is real leak, The information regarding  causality operations are stored in operationsCausality.csv";
+                string result = $"Here Primary Cause is {primaryCause}, But no detected operation contributes a significant impact toward this cause.";
                 res += result;
             }
             else
@@ -544,7 +544,7 @@ namespace Services.AnalysisAlgorithms
             string res = "";
             if (!isLeak)
             {
-                string result = $"Here Primary Cause is {primaryCause}, But as causality is low it seems this is real leak, The information regarding  causality operations are stored in operationsCausality.csv";
+                string result = $"Here Primary Cause is {primaryCause}, But no detected operation contributes a significant impact toward this cause.";
                 res += result;
             }
             else
@@ -732,7 +732,7 @@ namespace Services.AnalysisAlgorithms
             string res = "";
             if (!isLeak)
             {
-                string result = $"Here Primary Cause is {primaryCause}, But as causality is low it seems this is real leak, The information regarding  causality operations are stored in operationsCausality.csv";
+                string result = $"Here Primary Cause is {primaryCause}, But no detected operation contributes a significant impact toward this cause.";
                 res += result;
             }
             else
@@ -938,7 +938,8 @@ namespace Services.AnalysisAlgorithms
                 EffectedInstrumentsTable = res.AffectedInstrumentsTbale,
                 LeakResultTable = res.LeakResultsTable,
                 OperationalTrends= res.OperationalTrends,
-                NotGoodQualityInfos= res.NotGoodQualityInfos
+                NotGoodQualityInfos= res.NotGoodQualityInfos,
+                OperationsEffectedInstruments= res.OperationsEffectedInstruments
             };
             string json = JsonConvert.SerializeObject(resultData, Formatting.Indented);
             System.IO.File.WriteAllText(resultDataFile, json);

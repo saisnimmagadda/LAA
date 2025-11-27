@@ -24,6 +24,7 @@ namespace Domain.ReportsResult.ResultDTO
 		public List<OperationsTrends> OperationalTrends { get; init; } = new();
 
 		public List<NotGoodQualityInfo> NotGoodQualityInfos { get; init; } = new();
+		public List<OperationsInstruments> OperationsEffectedInstruments {  get; init; } = new();
         // Parsed CSV data
         public List<SeriesDto> ExternalSeries { get; init; } = new();
 		public List<SeriesDto> PressureSeries { get; init; } = new();
